@@ -1,0 +1,3481 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#14110f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; frame-src 'none';" />
+  <title>往生咒自動計數器</title>
+  <style>
+    :root {
+      --bg-deep: #120f0d;
+      --bg-wood: #1b1613;
+      --bg-card: #231d18;
+      --bg-card-soft: rgba(39, 32, 26, 0.72);
+      --border-soft: rgba(212, 178, 122, 0.15);
+      --border-strong: rgba(212, 178, 122, 0.34);
+      --gold: #d4b27a;
+      --gold-bright: #ecd09e;
+      --gold-dim: #8f7752;
+      --text-main: #efe6d8;
+      --text-sub: #a99d8d;
+      --text-muted: #766b5e;
+      --accent-jade: #6f9e85;
+      --danger: #c46c5e;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+      --font-serif: "Noto Serif TC", "Songti TC", "STSong", "PMingLiU", Georgia, serif;
+      --font-sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      touch-action: manipulation;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(164, 126, 72, 0.12) 0%, transparent 55%),
+        radial-gradient(circle at 50% 100%, rgba(92, 65, 38, 0.14) 0%, transparent 50%),
+        linear-gradient(180deg, #161210 0%, #110e0c 100%);
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    /* 畫面邊框微光呼吸閃爍層 */
+    #edgeGlow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0;
+      box-shadow: inset 0 0 48px 10px rgba(226, 189, 124, 0.42);
+      transition: opacity 0.55s ease-out;
+    }
+
+    #edgeGlow.pulse {
+      opacity: 1;
+      transition: opacity 0.08s ease-in;
+    }
+
+    #edgeGlow.goal-pulse {
+      opacity: 1;
+      box-shadow: inset 0 0 72px 18px rgba(236, 208, 158, 0.68);
+      transition: opacity 0.15s ease-in;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        16px
+        max(18px, env(safe-area-inset-bottom));
+      gap: 12px;
+      position: relative;
+    }
+
+    /* 頂部列 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-soft);
+      background: rgba(35, 29, 24, 0.85);
+      color: var(--text-sub);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .icon-pill.active {
+      border-color: var(--border-strong);
+      color: var(--gold-bright);
+      background: rgba(212, 178, 122, 0.12);
+    }
+
+    .icon-pill:active {
+      transform: scale(0.95);
+    }
+
+    .icon-pill.icon-only {
+      width: 36px;
+      padding: 0;
+      font-size: 1rem;
+    }
+
+    /* 頂部進度區 */
+    .progress-card {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-reset-btn {
+      border: 1px solid rgba(212, 178, 122, 0.16);
+      background: rgba(18, 15, 13, 0.55);
+      color: var(--text-muted);
+      border-radius: var(--radius-pill);
+      padding: 2px 7px;
+      font-size: 0.68rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .stat-reset-btn:active {
+      transform: scale(0.94);
+    }
+
+    .stat-reset-btn.confirm-reset {
+      border-color: rgba(196, 108, 94, 0.7);
+      background: rgba(196, 108, 94, 0.18);
+      color: #f0b2a8;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .stat-val {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .goal-trigger {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 0;
+    }
+
+    .goal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .goal-badge {
+      color: var(--gold);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright));
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-fill.done {
+      background: linear-gradient(90deg, #86b398, #e6cb95);
+    }
+
+    /* 中央超大計數盤 */
+    .counter-stage {
+      flex: 1;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-radius: var(--radius-lg);
+      background:
+        radial-gradient(circle at 50% 45%, rgba(212, 178, 122, 0.08) 0%, rgba(28, 22, 18, 0.45) 68%, rgba(20, 16, 13, 0.2) 100%);
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+      user-select: none;
+      padding: 20px 16px 16px;
+      transition: border-color 0.3s ease, background 0.3s ease;
+      overflow: hidden;
+    }
+
+    .counter-stage.listening {
+      border-color: rgba(212, 178, 122, 0.36);
+    }
+
+    .counter-stage:active {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(212, 178, 122, 0.14) 0%, rgba(28, 22, 18, 0.55) 70%);
+    }
+
+    /* 柔和聆聽呼吸光環 */
+    .zen-aura {
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 1px solid rgba(212, 178, 122, 0.18);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.4s ease, transform 0.18s ease-out;
+    }
+
+    .counter-stage.listening .zen-aura {
+      opacity: 1;
+      animation: zenBreathe 3.8s ease-in-out infinite;
+    }
+
+    @keyframes zenBreathe {
+      0%, 100% { transform: scale(0.95); border-color: rgba(212, 178, 122, 0.14); }
+      50% { transform: scale(1.06); border-color: rgba(212, 178, 122, 0.34); }
+    }
+
+    .status-chip {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(18, 15, 13, 0.55);
+      border: 1px solid rgba(212, 178, 122, 0.12);
+      margin-bottom: 6px;
+      min-height: 26px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .status-dot.live {
+      background: var(--gold-bright);
+      box-shadow: 0 0 10px rgba(236, 208, 158, 0.85);
+    }
+
+    .status-dot.paused-voice {
+      background: var(--accent-jade);
+    }
+
+    .count-display {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-serif);
+      font-size: clamp(5.2rem, 23vw, 7.6rem);
+      font-weight: 600;
+      line-height: 1.04;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      text-shadow: 0 4px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
+      margin: 4px 0 8px;
+    }
+
+    .count-display.bump {
+      transform: scale(1.07);
+      color: var(--gold-bright);
+    }
+
+    .tap-hint {
+      position: relative;
+      z-index: 2;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    /* 音節字數即時進度（僅於音節字數模式顯示） */
+    .syllable-pill {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: min(240px, 82%);
+      margin: -2px 0 12px;
+      padding: 7px 14px;
+      border-radius: 14px;
+      background: rgba(18, 15, 13, 0.62);
+      border: 1px solid rgba(212, 178, 122, 0.22);
+    }
+
+    .syllable-pill.hidden {
+      display: none;
+    }
+
+    .syllable-label {
+      font-size: 0.86rem;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      transition: transform 0.08s ease;
+    }
+
+    .syllable-label.tick {
+      transform: scale(1.06);
+      color: #fff6e4;
+    }
+
+    .syllable-bar-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .syllable-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright));
+      transition: width 0.09s ease-out;
+    }
+
+    .counter-sub-actions {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mini-btn {
+      height: 34px;
+      padding: 0 15px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-soft);
+      background: rgba(24, 19, 16, 0.78);
+      color: var(--text-sub);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .mini-btn:active {
+      transform: scale(0.94);
+    }
+
+    .mini-btn.confirm-reset {
+      border-color: rgba(196, 108, 94, 0.65);
+      background: rgba(196, 108, 94, 0.18);
+      color: #f0b2a8;
+    }
+
+    /* 經文折疊區 */
+    .sutra-card {
+      flex-shrink: 0;
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .sutra-toggle {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      cursor: pointer;
+      font-family: var(--font-serif);
+      letter-spacing: 0.06em;
+    }
+
+    .sutra-toggle-right {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      color: var(--text-sub);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .sutra-arrow {
+      display: inline-block;
+      transition: transform 0.25s ease;
+    }
+
+    .sutra-card.open .sutra-arrow {
+      transform: rotate(180deg);
+    }
+
+    .sutra-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.32s ease;
+    }
+
+    .sutra-card.open .sutra-body {
+      max-height: 800px;
+    }
+
+    .sutra-text {
+      padding: 2px 16px 16px;
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      line-height: 1.95;
+      color: #dfd4c3;
+      letter-spacing: 0.08em;
+      text-align: center;
+      border-top: 1px solid rgba(212, 178, 122, 0.08);
+      padding-top: 12px;
+    }
+
+    .sutra-ending {
+      display: inline-block;
+      color: #1a140f;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      padding: 0 8px;
+      border-radius: 8px;
+      font-weight: 700;
+      margin: 0 2px;
+      box-shadow: 0 0 14px rgba(212, 178, 122, 0.35);
+    }
+
+    /* 即時收音監測條 */
+    .monitor-card {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .monitor-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+
+    .monitor-status {
+      color: var(--text-sub);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .monitor-status.ok {
+      color: var(--gold-bright);
+    }
+
+    .monitor-status.warn {
+      color: #e6a96c;
+    }
+
+    .monitor-status.err {
+      color: #ef9a8f;
+    }
+
+    .monitor-level {
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .meter-track {
+      position: relative;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(12, 10, 8, 0.82);
+      border: 1px solid rgba(212, 178, 122, 0.14);
+      overflow: visible;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #8f7752, #d4b27a);
+      transition: width 0.04s linear, background 0.12s ease;
+    }
+
+    .meter-fill.triggered {
+      background: linear-gradient(90deg, #7db392, #f2d7a4);
+      box-shadow: 0 0 10px rgba(236, 208, 158, 0.45);
+    }
+
+    .meter-threshold {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: #fff4df;
+      border-radius: 2px;
+      box-shadow: 0 0 6px rgba(255, 244, 223, 0.85);
+      pointer-events: none;
+      transform: translateX(-1px);
+    }
+
+    .meter-silence {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: rgba(212, 178, 122, 0.55);
+      border-radius: 2px;
+      pointer-events: none;
+      transform: translateX(-1px);
+    }
+
+    .detect-live-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      padding-top: 2px;
+      border-top: 1px solid rgba(212, 178, 122, 0.08);
+      min-height: 24px;
+    }
+
+    .detect-live-line.hidden {
+      display: none;
+    }
+
+    .detect-live-tag {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(111, 158, 133, 0.18);
+      color: #a9d6bc;
+    }
+
+    .detect-live-text {
+      color: var(--gold-bright);
+      white-space: normal;
+      line-height: 1.4;
+      word-break: break-word;
+      flex: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detect-live-text.ready {
+      color: #a9d6bc;
+      font-weight: 600;
+    }
+
+    .speech-live-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      padding-top: 2px;
+      border-top: 1px solid rgba(212, 178, 122, 0.08);
+      min-height: 24px;
+    }
+
+    .speech-live-line.hidden {
+      display: none;
+    }
+
+    .speech-live-tag {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(212, 178, 122, 0.14);
+      color: var(--gold);
+    }
+
+    .speech-live-text {
+      color: var(--text-main);
+      white-space: normal;
+      line-height: 1.4;
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .speech-live-text.error {
+      color: #ef9a8f;
+      white-space: normal;
+      line-height: 1.35;
+    }
+
+    .speech-quick-add {
+      flex-shrink: 0;
+      border: 1px solid var(--border-strong);
+      background: rgba(212, 178, 122, 0.16);
+      color: var(--gold-bright);
+      border-radius: var(--radius-pill);
+      padding: 3px 9px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .speech-quick-add:disabled {
+      display: none;
+    }
+
+    /* 模式切換膠囊（四選一） */
+    .mode-capsule {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background: rgba(27, 22, 19, 0.92);
+      border: 1px solid var(--border-soft);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 10px 2px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.22s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(180deg, rgba(212, 178, 122, 0.24), rgba(212, 178, 122, 0.14));
+      color: var(--gold-bright);
+      box-shadow: inset 0 0 0 1px rgba(212, 178, 122, 0.34);
+    }
+
+    .mode-hint {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: -6px;
+    }
+
+    /* 底部主控大圓鈕 */
+    .control-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0 2px;
+    }
+
+    .main-orb {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 2px solid rgba(212, 178, 122, 0.45);
+      background: radial-gradient(circle at 35% 30%, #3a2f24 0%, #241c16 68%, #1a1410 100%);
+      color: var(--gold-bright);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.52),
+        inset 0 1px 1px rgba(255, 240, 210, 0.16);
+      transition: transform 0.16s ease, box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+      user-select: none;
+    }
+
+    .main-orb:active {
+      transform: scale(0.94);
+    }
+
+    .main-orb.running {
+      border-color: var(--gold-bright);
+      background: radial-gradient(circle at 35% 30%, #7d6037 0%, #4d391f 68%, #2e2112 100%);
+      color: #fff7e8;
+      box-shadow:
+        0 0 32px rgba(212, 178, 122, 0.34),
+        0 10px 26px rgba(0, 0, 0, 0.55);
+    }
+
+    .orb-icon {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .orb-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+
+    .copyright-footer {
+      flex-shrink: 0;
+      text-align: center;
+      font-size: 11px;
+      color: rgba(212, 178, 122, 0.36);
+      letter-spacing: 0.04em;
+      padding: 2px 0 0;
+      user-select: none;
+    }
+
+    /* 提示浮層 Toast */
+    .toast {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-18px);
+      width: min(92vw, 420px);
+      background: rgba(36, 29, 23, 0.96);
+      border: 1px solid var(--border-strong);
+      color: var(--gold-bright);
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 120;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .toast-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .toast-btn {
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: rgba(212, 178, 122, 0.18);
+      color: var(--gold-bright);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    /* 折疊設定抽屜 */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 5, 4, 0.68);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      z-index: 100;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .settings-drawer {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translate(-50%, 102%);
+      width: 100%;
+      max-width: 480px;
+      max-height: 86dvh;
+      background: #1c1713;
+      border-top: 1px solid var(--border-strong);
+      border-radius: 24px 24px 0 0;
+      box-shadow: 0 -16px 44px rgba(0, 0, 0, 0.65);
+      z-index: 110;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+
+    .settings-drawer.open {
+      transform: translate(-50%, 0);
+    }
+
+    .drawer-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(212, 178, 122, 0.28);
+      margin: 10px auto 4px;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 18px 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .drawer-title {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      color: var(--gold-bright);
+      letter-spacing: 0.08em;
+    }
+
+    .drawer-close {
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-sub);
+      border-radius: var(--radius-pill);
+      padding: 6px 14px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .drawer-content {
+      overflow-y: auto;
+      padding: 16px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .setting-section {
+      background: rgba(34, 28, 23, 0.85);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .setting-section.current-mode {
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 1px rgba(212, 178, 122, 0.14);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--gold-bright);
+    }
+
+    .section-tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(212, 178, 122, 0.18);
+      color: var(--gold-bright);
+    }
+
+    .section-desc {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      line-height: 1.5;
+      margin: -4px 0 0;
+    }
+
+    .lang-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(18, 15, 13, 0.65);
+      color: var(--text-sub);
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .choice-btn.active {
+      border-color: var(--gold);
+      background: rgba(212, 178, 122, 0.18);
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    .heard-box {
+      background: rgba(15, 12, 10, 0.78);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .heard-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .heard-text {
+      font-size: 1rem;
+      color: var(--text-main);
+      min-height: 1.5em;
+      word-break: break-all;
+    }
+
+    .big-action-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(180deg, rgba(212, 178, 122, 0.22), rgba(212, 178, 122, 0.12));
+      color: var(--gold-bright);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .big-action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .big-action-btn.recording {
+      border-color: #e6a96c;
+      background: linear-gradient(180deg, rgba(214, 125, 68, 0.34), rgba(164, 84, 42, 0.26));
+      color: #fff3e2;
+      animation: recPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(230, 169, 108, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(230, 169, 108, 0); }
+    }
+
+    .big-action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .keyword-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .kw-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(212, 178, 122, 0.1);
+      border: 1px solid rgba(212, 178, 122, 0.2);
+      color: var(--text-main);
+      font-size: 0.82rem;
+    }
+
+    .kw-remove {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
+    .calib-status {
+      font-size: 0.9rem;
+      color: var(--gold-bright);
+      background: rgba(18, 15, 13, 0.65);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+      border: 1px solid rgba(212, 178, 122, 0.12);
+    }
+
+    .pace-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .pace-btn {
+      padding: 13px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(24, 19, 16, 0.85);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .pace-btn:active {
+      transform: scale(0.96);
+      background: rgba(212, 178, 122, 0.18);
+    }
+
+    .vp-box {
+      background: rgba(15, 12, 10, 0.78);
+      border: 1px solid rgba(212, 178, 122, 0.24);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--gold-bright);
+    }
+
+    .vp-clear-btn {
+      border: 1px solid rgba(196, 108, 94, 0.45);
+      background: rgba(196, 108, 94, 0.14);
+      color: #f0b2a8;
+      border-radius: var(--radius-pill);
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+
+    .vp-clear-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      padding-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="edgeGlow" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main class="app-shell">
+    <!-- 頂部列 -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-title">往生咒計數</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnVibrate" class="icon-pill icon-only active" type="button" title="震動回饋" aria-label="震動回饋">📳</button>
+        <button id="btnSound" class="icon-pill icon-only" type="button" title="木魚音效" aria-label="木魚音效">🔇</button>
+        <button id="btnSettings" class="icon-pill" type="button" aria-label="校準與設定">⚙️ 校準與設定</button>
+      </div>
+    </header>
+
+    <!-- 頂部進度區 -->
+    <section class="progress-card" aria-label="念誦進度">
+      <div class="stats-row">
+        <div class="stat-item">
+          <span class="stat-label">今日遍數</span>
+          <span id="todayCount" class="stat-val">0</span>
+          <button id="btnQuickResetToday" class="stat-reset-btn" type="button" aria-label="歸零今日遍數">歸零</button>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">累計總遍數</span>
+          <span id="totalCount" class="stat-val">0</span>
+          <button id="btnQuickResetTotal" class="stat-reset-btn" type="button" aria-label="歸零累計總遍數">歸零</button>
+        </div>
+      </div>
+      <div id="goalTrigger" class="goal-trigger" role="button" tabindex="0" aria-label="切換目標遍數">
+        <div class="goal-header">
+          <span id="goalText" class="goal-badge">目標：21 遍（點擊切換）</span>
+          <span id="goalPercent">0 / 21</span>
+        </div>
+        <div class="progress-track">
+          <div id="goalFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 中央超大計數盤 -->
+    <section id="counterStage" class="counter-stage" aria-label="計數盤，點擊空白處可手動加一">
+      <div id="zenAura" class="zen-aura"></div>
+      <div class="status-chip">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">靜心待命</span>
+      </div>
+      <div id="currentCount" class="count-display">0</div>
+      <div id="syllablePill" class="syllable-pill">
+        <div id="syllableLabel" class="syllable-label">本遍字數：0 / 59 字</div>
+        <div class="syllable-bar-track">
+          <div id="syllableBarFill" class="syllable-bar-fill"></div>
+        </div>
+      </div>
+      <div class="tap-hint">輕觸此處可手動 +1</div>
+      <div class="counter-sub-actions">
+        <button id="btnMinus" class="mini-btn" type="button">−1</button>
+        <button id="btnReset" class="mini-btn" type="button">歸零</button>
+      </div>
+    </section>
+
+    <!-- 經文折疊區 -->
+    <section id="sutraCard" class="sutra-card">
+      <button id="sutraToggle" class="sutra-toggle" type="button" aria-expanded="false">
+        <span>往生咒全文</span>
+        <span class="sutra-toggle-right">
+          <span id="sutraToggleHint">展開</span>
+          <span class="sutra-arrow">▾</span>
+        </span>
+      </button>
+      <div class="sutra-body">
+        <div class="sutra-text">
+          <span class="sutra-ending">南無阿彌</span>多婆夜。哆他伽多夜。<br />
+          哆地夜他。阿彌利都婆毗。<br />
+          阿彌利哆。悉耽婆毗。<br />
+          阿彌唎哆。毗迦蘭帝。<br />
+          阿彌唎哆。毗迦蘭多。<br />
+          伽彌膩。伽伽那。<br />
+          枳多迦利。娑婆訶。
+        </div>
+      </div>
+    </section>
+
+    <!-- 即時麥克風音量跳動條與語音預覽 -->
+    <section class="monitor-card" aria-label="即時收音監測">
+      <div class="monitor-top">
+        <span id="micStatusText" class="monitor-status">音訊引擎已暫停</span>
+        <span id="micLevelText" class="monitor-level">音量 0%｜門檻 15%</span>
+      </div>
+      <div class="meter-track" aria-hidden="true">
+        <div id="meterFill" class="meter-fill"></div>
+        <div id="meterSilence" class="meter-silence" style="left: 8%;" title="換氣靜音線"></div>
+        <div id="meterThreshold" class="meter-threshold" style="left: 15%;" title="人聲觸發線"></div>
+      </div>
+      <div id="detectLiveLine" class="detect-live-line hidden">
+        <span class="detect-live-tag">偵測狀態</span>
+        <span id="detectLiveText" class="detect-live-text">等待開口中...</span>
+      </div>
+      <div id="speechLiveLine" class="speech-live-line">
+        <span id="speechLiveTag" class="speech-live-tag">即時聽取</span>
+        <span id="speechLiveText" class="speech-live-text">按下開始後將顯示即時辨識字詞…</span>
+        <button id="btnQuickAddHeard" class="speech-quick-add" type="button" disabled>＋加入</button>
+        <button id="btnQuickLearnVp" class="speech-quick-add" type="button">🎙️ 學習聲紋</button>
+      </div>
+    </section>
+
+    <!-- 模式切換膠囊 -->
+    <nav class="mode-capsule" aria-label="自動計數模式">
+      <button class="mode-btn active" data-mode="breath" type="button">換氣停頓</button>
+      <button class="mode-btn" data-mode="syllable" type="button">音節字數</button>
+      <button class="mode-btn" data-mode="rapid" type="button">極速連念</button>
+      <button class="mode-btn" data-mode="speech" type="button">語音關鍵字</button>
+    </nav>
+    <div id="modeHint" class="mode-hint">適合快速念誦且每遍有短促換氣（支援離線）</div>
+
+    <!-- 底部主控大圓鈕 -->
+    <div class="control-dock">
+      <button id="mainOrb" class="main-orb" type="button" aria-pressed="false">
+        <span id="orbIcon" class="orb-icon">▶</span>
+        <span id="orbLabel" class="orb-label">開始計數</span>
+      </button>
+    </div>
+
+    <footer class="copyright-footer">Copyright © 2026 bunnymomomomo. All Rights Reserved.</footer>
+  </main>
+
+  <!-- 折疊設定抽屜 -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="settingsDrawer" class="settings-drawer" aria-hidden="true" aria-label="校準與設定">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <span class="drawer-title">校準與設定</span>
+      <button id="btnCloseDrawer" class="drawer-close" type="button">完成</button>
+    </div>
+
+    <div class="drawer-content">
+      <!-- 模式一（預設）：換氣停頓 -->
+      <div id="secBreath" class="setting-section">
+        <div class="section-head">
+          <span class="section-title">模式一：換氣停頓</span>
+          <span id="tagBreath" class="section-tag" style="display:none;">目前使用</span>
+        </div>
+        <p class="section-desc">純本地音訊零延遲偵測，iPhone 與 Android 皆可離線順暢運行。適合快速念誦且每遍有短促換氣。</p>
+        <div id="breathStatus" class="calib-status">預設節奏：約 4.5 秒／遍（建議試念校準）</div>
+        <button id="btnCalibBreath" class="big-action-btn" type="button">🎙️ 試念 1 遍自動校準</button>
+      </div>
+
+      <!-- 模式二：音節字數模式 -->
+      <div id="secSyllable" class="setting-section">
+        <div class="section-head">
+          <span class="section-title">模式二：音節字數（純離線波峰計數）</span>
+          <span id="tagSyllable" class="section-tag" style="display:none;">目前使用</span>
+        </div>
+        <p class="section-desc">偵測每個字的音節波峰，支援每分鐘 300 字以上極速念誦。往生咒全文共 59 字，連讀較快時可先試念 1 遍自動校準實際偵測到的字數。</p>
+        <div id="syllableStatus" class="calib-status">單遍目標字數：59 字（預設全文）</div>
+        <button id="btnCalibSyllable" class="big-action-btn" type="button">🔢 試念 1 遍自動校準字數</button>
+        <div class="pace-btns">
+          <button id="btnSylMinus" class="pace-btn" type="button">目標字數 −1</button>
+          <button id="btnSylPlus" class="pace-btn" type="button">目標字數 +1</button>
+        </div>
+      </div>
+
+      <!-- 模式三：極速連念 -->
+      <div id="secRapid" class="setting-section">
+        <div class="section-head">
+          <span class="section-title">模式三：極速連念</span>
+          <span id="tagRapid" class="section-tag" style="display:none;">目前使用</span>
+        </div>
+        <p class="section-desc">適合一口氣連念多遍不換氣。只要持續出聲即依節奏累計，完全靜音後自動暫停。</p>
+        <div id="rapidStatus" class="calib-status">目前節奏：約 3.0 秒／遍</div>
+        <button id="btnCalibRapid" class="big-action-btn" type="button">⏱️ 連念 5 遍自動測速</button>
+        <div class="pace-btns">
+          <button id="btnPaceFaster" class="pace-btn" type="button">節奏變快 0.1 秒</button>
+          <button id="btnPaceSlower" class="pace-btn" type="button">節奏變慢 0.1 秒</button>
+        </div>
+      </div>
+
+      <!-- 模式四：語音關鍵字／專屬聲紋 -->
+      <div id="secSpeech" class="setting-section">
+        <div class="section-head">
+          <span class="section-title">模式四：語音關鍵字／專屬聲紋</span>
+          <span id="tagSpeech" class="section-tag" style="display:none;">目前使用</span>
+        </div>
+
+        <!-- 專屬觸發聲紋學習（100% 離線 Web Audio 頻譜比對，不錄音存檔） -->
+        <div class="vp-box">
+          <div class="vp-row">
+            <span id="vpStatusText">尚未學習專屬「南無阿彌」聲紋</span>
+            <button id="btnClearVp" class="vp-clear-btn" type="button" disabled>清除聲紋</button>
+          </div>
+          <p class="section-desc" style="margin:0;">
+            若系統辨識不到您的「南無阿彌」，請點下方按鈕念 1～3 次您自己的「南無阿彌」。系統僅在本機抽取頻譜特徵（不錄音存檔），100% 離線比對並自動觸發 +1。
+          </p>
+          <button id="btnLearnVp" class="big-action-btn" type="button">🎙️ 學習我的「南無阿彌」觸發聲紋</button>
+          <div class="pace-btns">
+            <button id="btnVpLooser" class="pace-btn" type="button">比對寬鬆一點</button>
+            <button id="btnVpStricter" class="pace-btn" type="button">比對嚴格一點</button>
+          </div>
+        </div>
+
+        <p class="section-desc">若未建立專屬聲紋，則使用系統語音文字辨識：</p>
+        <div class="lang-toggle">
+          <button id="langHK" class="choice-btn active" type="button">粵語（香港）</button>
+          <button id="langTW" class="choice-btn" type="button">國語（台灣）</button>
+        </div>
+        <div class="heard-box">
+          <div class="heard-label">系統剛才聽到的文字</div>
+          <div id="heardPreview" class="heard-text">尚未開始語音聆聽…</div>
+          <button id="btnAddHeard" class="big-action-btn" type="button" disabled>＋ 將此詞加入觸發清單</button>
+        </div>
+        <div>
+          <div class="heard-label" style="margin-bottom:6px;">目前觸發詞清單（點擊 × 可移除）</div>
+          <div id="keywordChips" class="keyword-chips"></div>
+        </div>
+      </div>
+
+      <!-- 紀錄管理 -->
+      <div class="setting-section">
+        <div class="section-head">
+          <span class="section-title">念誦紀錄管理</span>
+        </div>
+        <p class="section-desc">主畫面的「歸零」僅清除本次計數；如需重設今日或累計總遍數，請在此點兩下確認。</p>
+        <div class="pace-btns">
+          <button id="btnResetToday" class="pace-btn" type="button">歸零今日遍數</button>
+          <button id="btnResetTotal" class="pace-btn" type="button">歸零累計總遍數</button>
+        </div>
+      </div>
+
+      <button id="btnDrawerTop" class="pace-btn" type="button" style="width:100%;">↑ 回到頂部</button>
+
+      <div class="footer-note">
+        🔒 100% 本機離線運作：無外部連線、無追蹤碼、無錄音存檔<br />
+        音訊僅於本機記憶體即時分析振幅，不儲存、不上傳；設定與遍數僅存於本機瀏覽器
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'wangshengzhou_counter_v1';
+      const DEFAULT_KEYWORDS = [
+        '南無阿彌', '南無阿彌陀', '南無阿迷', '南無阿米', '南無阿美',
+        '南無亞彌', '南摩阿彌', '南麼阿彌', '拿摩阿彌', '那摩阿彌',
+        '南無阿', '阿彌多', '阿彌陀', '阿彌利'
+      ];
+      const GOALS = [21, 49, 108, 0]; // 0 表示不限
+      const MODE_HINTS = {
+        syllable: '純本機波峰計數，每念 1 字即時跳動，滿單遍字數自動 +1',
+        speech: '適合一般語速，偵測開頭「南無阿彌」或專屬聲紋自動 +1',
+        breath: '適合快速念誦且每遍有短促換氣（支援離線）',
+        rapid: '適合一口氣連念多遍不換氣（出聲即計、靜音暫停）'
+      };
+
+      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function loadState() {
+        const defaults = {
+          currentCount: 0,
+          todayCount: 0,
+          todayDate: getTodayKey(),
+          totalCount: 0,
+          goalIndex: 0,
+          mode: 'breath',
+          vibrateOn: true,
+          soundOn: false,
+          syllableTarget: 59,
+          syllableCalibrated: false,
+          syllableThreshold: 0.022,
+          speechLang: 'zh-HK',
+          keywordTarget: '南無阿彌',
+          keywords: [...DEFAULT_KEYWORDS],
+          voiceprints: [],           // 專屬聲紋特徵陣列（v2: 零均值頻譜時序矩陣 + 音量包絡）
+          voiceprintThreshold: 0.62, // ZNCC 相似度門檻（預設 62%，無關字詞通常 < 30%）
+          breathCalibrated: false,
+          breathSingleSec: 3.1,
+          breathMinSec: 2.5,
+          breathThreshold: 0.03,
+          breathSilenceThreshold: 0.016,
+          rapidCalibrated: false,
+          rapidPaceSec: 3.0,
+          rapidThreshold: 0.03,
+          rapidSilenceThreshold: 0.016
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
+          const merged = { ...defaults, ...parsed };
+          if (merged.keywordTarget !== '南無阿彌' || !Array.isArray(merged.keywords) || merged.keywords.length === 0) {
+            merged.keywordTarget = '南無阿彌';
+            merged.keywords = [...DEFAULT_KEYWORDS];
+          } else {
+            for (const kw of DEFAULT_KEYWORDS) {
+              if (!merged.keywords.includes(kw)) merged.keywords.push(kw);
+            }
+          }
+          if (!Array.isArray(merged.voiceprints)) {
+            merged.voiceprints = [];
+          } else {
+            // 僅保留 v2 高精準聲紋格式，舊版自動清除避免誤觸發
+            const hadOld = merged.voiceprints.some((v) => v.v !== 2);
+            merged.voiceprints = merged.voiceprints.filter((v) => v && v.v === 2);
+            if (hadOld) {
+              merged.voiceprintThreshold = 0.62;
+            }
+          }
+          if (typeof merged.voiceprintThreshold !== 'number' || merged.voiceprintThreshold > 0.9 || merged.voiceprintThreshold < 0.35) {
+            merged.voiceprintThreshold = 0.62;
+          }
+          if (typeof merged.syllableTarget !== 'number' || merged.syllableTarget < 5) {
+            merged.syllableTarget = 59;
+          }
+          if (typeof merged.syllableThreshold !== 'number' || merged.syllableThreshold >= 0.03) {
+            merged.syllableThreshold = 0.022;
+          }
+          if (!merged.breathCalibrated) {
+            merged.breathThreshold = 0.03;
+            merged.breathSilenceThreshold = 0.016;
+            merged.breathMinSec = 2.5;
+            merged.breathSingleSec = 3.1;
+          } else {
+            if (typeof merged.breathMinSec !== 'number') {
+              merged.breathMinSec = Math.max(1.2, Number((merged.breathSingleSec * 0.8).toFixed(1)));
+            }
+            if (merged.breathSilenceThreshold >= merged.breathThreshold * 0.85) {
+              merged.breathSilenceThreshold = Number((merged.breathThreshold * 0.6).toFixed(4));
+            }
+          }
+          if (!merged.rapidCalibrated) {
+            merged.rapidThreshold = 0.03;
+            merged.rapidSilenceThreshold = 0.016;
+          } else if (merged.rapidSilenceThreshold >= merged.rapidThreshold * 0.85) {
+            merged.rapidSilenceThreshold = Number((merged.rapidThreshold * 0.6).toFixed(4));
+          }
+          if (merged.todayDate !== getTodayKey()) {
+            merged.todayDate = getTodayKey();
+            merged.todayCount = 0;
+          }
+          return merged;
+        } catch {
+          return defaults;
+        }
+      }
+
+      const state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // 忽略無痕模式儲存限制
+        }
+      }
+
+      // DOM 參照
+      const el = {
+        edgeGlow: document.getElementById('edgeGlow'),
+        toast: document.getElementById('toast'),
+        btnVibrate: document.getElementById('btnVibrate'),
+        btnSound: document.getElementById('btnSound'),
+        btnSettings: document.getElementById('btnSettings'),
+        todayCount: document.getElementById('todayCount'),
+        totalCount: document.getElementById('totalCount'),
+        btnQuickResetToday: document.getElementById('btnQuickResetToday'),
+        btnQuickResetTotal: document.getElementById('btnQuickResetTotal'),
+        goalTrigger: document.getElementById('goalTrigger'),
+        goalText: document.getElementById('goalText'),
+        goalPercent: document.getElementById('goalPercent'),
+        goalFill: document.getElementById('goalFill'),
+        counterStage: document.getElementById('counterStage'),
+        zenAura: document.getElementById('zenAura'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        currentCount: document.getElementById('currentCount'),
+        syllablePill: document.getElementById('syllablePill'),
+        syllableLabel: document.getElementById('syllableLabel'),
+        syllableBarFill: document.getElementById('syllableBarFill'),
+        btnMinus: document.getElementById('btnMinus'),
+        btnReset: document.getElementById('btnReset'),
+        sutraCard: document.getElementById('sutraCard'),
+        sutraToggle: document.getElementById('sutraToggle'),
+        sutraToggleHint: document.getElementById('sutraToggleHint'),
+        micStatusText: document.getElementById('micStatusText'),
+        micLevelText: document.getElementById('micLevelText'),
+        meterFill: document.getElementById('meterFill'),
+        meterSilence: document.getElementById('meterSilence'),
+        meterThreshold: document.getElementById('meterThreshold'),
+        detectLiveLine: document.getElementById('detectLiveLine'),
+        detectLiveText: document.getElementById('detectLiveText'),
+        speechLiveLine: document.getElementById('speechLiveLine'),
+        speechLiveTag: document.getElementById('speechLiveTag'),
+        speechLiveText: document.getElementById('speechLiveText'),
+        btnQuickAddHeard: document.getElementById('btnQuickAddHeard'),
+        btnQuickLearnVp: document.getElementById('btnQuickLearnVp'),
+        modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
+        modeHint: document.getElementById('modeHint'),
+        mainOrb: document.getElementById('mainOrb'),
+        orbIcon: document.getElementById('orbIcon'),
+        orbLabel: document.getElementById('orbLabel'),
+        drawerBackdrop: document.getElementById('drawerBackdrop'),
+        settingsDrawer: document.getElementById('settingsDrawer'),
+        btnCloseDrawer: document.getElementById('btnCloseDrawer'),
+        secSyllable: document.getElementById('secSyllable'),
+        tagSyllable: document.getElementById('tagSyllable'),
+        syllableStatus: document.getElementById('syllableStatus'),
+        btnCalibSyllable: document.getElementById('btnCalibSyllable'),
+        btnSylMinus: document.getElementById('btnSylMinus'),
+        btnSylPlus: document.getElementById('btnSylPlus'),
+        secSpeech: document.getElementById('secSpeech'),
+        secBreath: document.getElementById('secBreath'),
+        secRapid: document.getElementById('secRapid'),
+        tagSpeech: document.getElementById('tagSpeech'),
+        tagBreath: document.getElementById('tagBreath'),
+        tagRapid: document.getElementById('tagRapid'),
+        vpStatusText: document.getElementById('vpStatusText'),
+        btnClearVp: document.getElementById('btnClearVp'),
+        btnLearnVp: document.getElementById('btnLearnVp'),
+        btnVpLooser: document.getElementById('btnVpLooser'),
+        btnVpStricter: document.getElementById('btnVpStricter'),
+        langHK: document.getElementById('langHK'),
+        langTW: document.getElementById('langTW'),
+        heardPreview: document.getElementById('heardPreview'),
+        btnAddHeard: document.getElementById('btnAddHeard'),
+        keywordChips: document.getElementById('keywordChips'),
+        breathStatus: document.getElementById('breathStatus'),
+        btnCalibBreath: document.getElementById('btnCalibBreath'),
+        rapidStatus: document.getElementById('rapidStatus'),
+        btnCalibRapid: document.getElementById('btnCalibRapid'),
+        btnPaceFaster: document.getElementById('btnPaceFaster'),
+        btnPaceSlower: document.getElementById('btnPaceSlower'),
+        btnResetToday: document.getElementById('btnResetToday'),
+        btnResetTotal: document.getElementById('btnResetTotal'),
+        drawerContent: document.querySelector('.drawer-content'),
+        btnDrawerTop: document.getElementById('btnDrawerTop')
+      };
+
+      // 執行時狀態
+      let isRunning = false;
+      let resetConfirmTimer = null;
+      let toastTimer = null;
+      let wakeLock = null;
+      let sharedAudioCtx = null;
+
+      // 語音辨識狀態
+      let recognition = null;
+      let speechRestartTimer = null;
+      let speechFatalError = false;
+      let lastSpeechTriggerTime = 0;
+      let lastHeardCandidate = '';
+      const speechConsumedMap = new Map();
+
+      // 音訊偵測狀態（共用麥克風串流）
+      let micStream = null;
+      let analyser = null;
+      let micSource = null;
+      let audioRafId = null;
+      let byteTimeDomainBuf = null;
+      let byteFreqBuf = null;
+
+      // 專屬聲紋比對狀態（100% 本機 Web Audio 頻譜特徵）
+      const VP_STEPS = 18;
+      const VP_BANDS = 16;
+      const vpRuntime = {
+        recording: false,
+        recFrames: [],
+        lastSampleTime: 0,
+        ringBuffer: [],
+        lastMatchCheck: 0,
+        lastTriggerTime: 0,
+        justMatchedUntil: 0
+      };
+
+      // 換氣停頓狀態機（容錯累計法＋高低雙門檻）
+      const breathState = {
+        active: false,
+        effectiveSpeakSec: 0,
+        gapSec: 0,
+        lastFrameTime: 0,
+        justCountedUntil: 0
+      };
+
+      // 極速連念狀態機
+      const rapidState = {
+        active: false,
+        elapsedSec: 0,
+        lastFrameTime: 0,
+        silenceStart: 0
+      };
+
+      // 音節字數狀態機（Syllable Pulse Mode）
+      const syllableState = {
+        count: 0,
+        smoothRms: 0,
+        belowThreshold: true,
+        aboveStart: 0,
+        lastPulseTime: 0,
+        peakRms: 0,
+        inDip: false,
+        dipRms: 0,
+        calibCount: 0
+      };
+
+      // 校準狀態（含 0.5 秒底噪取樣階段）
+      let calibration = {
+        active: null, // 'syllable' | 'breath' | 'rapid' | null
+        startTime: 0,
+        noiseReadyNotified: false,
+        samples: []
+      };
+
+      /* =====================================================
+         音效合成（柔和木魚 / 清脆頌缽，完全離線）
+         ===================================================== */
+      async function ensureAudioContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!sharedAudioCtx) {
+          sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === 'suspended') {
+          try {
+            await sharedAudioCtx.resume();
+          } catch {}
+        }
+        return sharedAudioCtx;
+      }
+
+      function getActiveThresholdRms() {
+        if (state.mode === 'syllable') return state.syllableThreshold;
+        if (state.mode === 'rapid') return state.rapidThreshold;
+        return state.breathThreshold;
+      }
+
+      function getActiveSilenceRms() {
+        if (state.mode === 'syllable') return state.syllableThreshold * 0.78;
+        if (state.mode === 'rapid') return state.rapidSilenceThreshold;
+        return state.breathSilenceThreshold;
+      }
+
+      function updateSyllableUI(pulseTick = false) {
+        const target = state.syllableTarget || 59;
+        const cur = syllableState.count;
+        const pct = Math.min(100, (cur / target) * 100);
+        el.syllableLabel.textContent = `本遍字數：${cur} / ${target} 字`;
+        el.syllableBarFill.style.width = `${pct.toFixed(1)}%`;
+        if (pulseTick) {
+          el.syllableLabel.classList.remove('tick');
+          void el.syllableLabel.offsetWidth;
+          el.syllableLabel.classList.add('tick');
+          setTimeout(() => el.syllableLabel.classList.remove('tick'), 90);
+        }
+      }
+
+      function rmsToPercent(rms) {
+        // 將時域 RMS 放大映射至 0~100%（RMS 0.03 對應 15%）
+        return Math.max(0, Math.min(100, rms * 500));
+      }
+
+      function setMicStatus(text, tone = '') {
+        el.micStatusText.textContent = text;
+        el.micStatusText.classList.remove('ok', 'warn', 'err');
+        if (tone) el.micStatusText.classList.add(tone);
+      }
+
+      function setDetectLive(text, isReady = false) {
+        el.detectLiveText.textContent = text;
+        el.detectLiveText.classList.toggle('ready', isReady);
+      }
+
+      function setSpeechLive(text, isError = false) {
+        el.speechLiveText.textContent = text;
+        el.speechLiveText.classList.toggle('error', isError);
+      }
+
+      function updateMeterUI(rms = 0) {
+        const levelPct = rmsToPercent(rms);
+        const thresholdPct = rmsToPercent(getActiveThresholdRms());
+        const silencePct = rmsToPercent(getActiveSilenceRms());
+        el.meterFill.style.width = `${levelPct.toFixed(1)}%`;
+        el.meterFill.classList.toggle('triggered', levelPct >= thresholdPct && levelPct > 0);
+        el.meterThreshold.style.left = `${thresholdPct.toFixed(1)}%`;
+        el.meterSilence.style.left = `${silencePct.toFixed(1)}%`;
+        el.micLevelText.textContent = `音量 ${Math.round(levelPct)}%｜門檻 ${Math.round(thresholdPct)}%`;
+      }
+
+      function playWoodenFish() {
+        const ctx = sharedAudioCtx;
+        if (!ctx || ctx.state !== 'running') return;
+        const now = ctx.currentTime;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(590, now);
+        osc1.frequency.exponentialRampToValueAtTime(430, now + 0.08);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(980, now);
+        osc2.frequency.exponentialRampToValueAtTime(720, now + 0.06);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.18);
+        osc2.stop(now + 0.18);
+      }
+
+      function playSingingBowl() {
+        const ctx = sharedAudioCtx;
+        if (!ctx || ctx.state !== 'running') return;
+        const now = ctx.currentTime;
+
+        const partials = [
+          { freq: 528, gain: 0.18, decay: 2.8 },
+          { freq: 1058, gain: 0.08, decay: 2.1 },
+          { freq: 1596, gain: 0.04, decay: 1.5 },
+          { freq: 2145, gain: 0.02, decay: 1.0 }
+        ];
+
+        partials.forEach((p) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p.freq, now);
+
+          g.gain.setValueAtTime(0.0005, now);
+          g.gain.linearRampToValueAtTime(p.gain, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + p.decay);
+
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + p.decay + 0.05);
+        });
+      }
+
+      /* =====================================================
+         Screen Wake Lock 防休眠
+         ===================================================== */
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          if (wakeLock) return;
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+          });
+        } catch {
+          // 裝置或省電模式拒絕時靜默忽略
+        }
+      }
+
+      async function releaseWakeLock() {
+        if (wakeLock) {
+          try {
+            await wakeLock.release();
+          } catch {}
+          wakeLock = null;
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isRunning) {
+          requestWakeLock();
+        }
+      });
+
+      /* =====================================================
+         UI 更新與回饋
+         ===================================================== */
+      function showToast(html, duration = 3600) {
+        el.toast.innerHTML = html;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        if (duration > 0) {
+          toastTimer = setTimeout(() => {
+            el.toast.classList.remove('show');
+          }, duration);
+        }
+      }
+
+      function triggerVisualGlow(isGoal = false) {
+        el.edgeGlow.classList.remove('pulse', 'goal-pulse');
+        void el.edgeGlow.offsetWidth;
+        el.edgeGlow.classList.add(isGoal ? 'goal-pulse' : 'pulse');
+        setTimeout(() => {
+          el.edgeGlow.classList.remove('pulse', 'goal-pulse');
+        }, isGoal ? 900 : 180);
+      }
+
+      function setStatus(text, dotState = 'idle') {
+        el.statusText.textContent = text;
+        el.statusDot.classList.remove('live', 'paused-voice');
+        if (dotState === 'live') el.statusDot.classList.add('live');
+        if (dotState === 'paused-voice') el.statusDot.classList.add('paused-voice');
+      }
+
+      function renderAll() {
+        // 日期跨日檢查
+        const todayKey = getTodayKey();
+        if (state.todayDate !== todayKey) {
+          state.todayDate = todayKey;
+          state.todayCount = 0;
+          saveState();
+        }
+
+        el.currentCount.textContent = state.currentCount;
+        el.todayCount.textContent = state.todayCount;
+        el.totalCount.textContent = state.totalCount;
+
+        // 目標進度條
+        const goal = GOALS[state.goalIndex] ?? 21;
+        if (goal === 0) {
+          el.goalText.textContent = '目標：不限（點擊切換）';
+          el.goalPercent.textContent = `已念 ${state.currentCount} 遍`;
+          el.goalFill.style.width = state.currentCount > 0 ? '100%' : '0%';
+          el.goalFill.classList.remove('done');
+        } else {
+          const pct = Math.min(100, (state.currentCount / goal) * 100);
+          const reached = state.currentCount >= goal;
+          el.goalText.textContent = reached
+            ? `目標：${goal} 遍 ✓ 已圓滿（點擊切換）`
+            : `目標：${goal} 遍（點擊切換）`;
+          el.goalPercent.textContent = `${state.currentCount} / ${goal}`;
+          el.goalFill.style.width = `${pct}%`;
+          el.goalFill.classList.toggle('done', reached);
+        }
+
+        // 震動 / 音效開關
+        el.btnVibrate.classList.toggle('active', state.vibrateOn);
+        el.btnVibrate.textContent = state.vibrateOn ? '📳' : '📴';
+        el.btnSound.classList.toggle('active', state.soundOn);
+        el.btnSound.textContent = state.soundOn ? '🔔' : '🔇';
+
+        // 模式按鈕
+        el.modeBtns.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.mode === state.mode);
+        });
+        const hasVp = state.voiceprints.length > 0;
+        el.modeHint.textContent =
+          state.mode === 'speech' && hasVp
+            ? `已啟用專屬「南無阿彌」聲紋比對（${state.voiceprints.length} 組樣本，100% 離線）`
+            : MODE_HINTS[state.mode];
+        el.speechLiveLine.classList.toggle('hidden', state.mode !== 'speech');
+        el.detectLiveLine.classList.toggle('hidden', state.mode === 'speech' && !calibration.active && !vpRuntime.recording);
+        el.syllablePill.classList.toggle('hidden', state.mode !== 'syllable');
+        updateSyllableUI(false);
+        el.speechLiveTag.textContent = hasVp ? '聲紋比對' : '即時聽取';
+        el.btnQuickLearnVp.style.display = state.mode === 'speech' ? 'inline-block' : 'none';
+        el.btnQuickLearnVp.textContent = hasVp ? '🎙️ 補學聲紋' : '🎙️ 學習聲紋';
+
+        if (!isRunning && !calibration.active && !vpRuntime.recording) {
+          updateMeterUI(0);
+          setMicStatus('音訊引擎已暫停', '');
+          setDetectLive('按下「開始計數」後將即時顯示偵測階段', false);
+          if (state.mode === 'speech') {
+            setSpeechLive(
+              hasVp
+                ? `已載入 ${state.voiceprints.length} 組專屬聲紋（門檻 ${Math.round(state.voiceprintThreshold * 100)}%），按開始即可離線偵測`
+                : '按下開始後將顯示即時辨識字詞，或點右側「學習聲紋」…',
+              false
+            );
+          }
+        } else {
+          const thresholdPct = rmsToPercent(getActiveThresholdRms());
+          const silencePct = rmsToPercent(getActiveSilenceRms());
+          el.meterThreshold.style.left = `${thresholdPct.toFixed(1)}%`;
+          el.meterSilence.style.left = `${silencePct.toFixed(1)}%`;
+        }
+
+        // 主控圓鈕
+        el.mainOrb.classList.toggle('running', isRunning);
+        el.mainOrb.setAttribute('aria-pressed', String(isRunning));
+        el.counterStage.classList.toggle('listening', isRunning);
+        el.orbIcon.textContent = isRunning ? '❚❚' : '▶';
+        el.orbLabel.textContent = isRunning ? '暫停計數' : '開始計數';
+
+        // 設定抽屜狀態
+        el.secSyllable.classList.toggle('current-mode', state.mode === 'syllable');
+        el.secSpeech.classList.toggle('current-mode', state.mode === 'speech');
+        el.secBreath.classList.toggle('current-mode', state.mode === 'breath');
+        el.secRapid.classList.toggle('current-mode', state.mode === 'rapid');
+        el.tagSyllable.style.display = state.mode === 'syllable' ? 'inline-block' : 'none';
+        el.tagSpeech.style.display = state.mode === 'speech' ? 'inline-block' : 'none';
+        el.tagBreath.style.display = state.mode === 'breath' ? 'inline-block' : 'none';
+        el.tagRapid.style.display = state.mode === 'rapid' ? 'inline-block' : 'none';
+
+        el.syllableStatus.textContent = state.syllableCalibrated
+          ? `已校準目標字數：${state.syllableTarget} 字／遍`
+          : `單遍目標字數：${state.syllableTarget} 字（預設全文）`;
+
+        el.langHK.classList.toggle('active', state.speechLang === 'zh-HK');
+        el.langTW.classList.toggle('active', state.speechLang === 'zh-TW');
+
+        // 專屬聲紋狀態
+        const vpCount = state.voiceprints.length;
+        const vpPct = Math.round(state.voiceprintThreshold * 100);
+        el.vpStatusText.textContent = vpCount > 0
+          ? `✓ 已學習 ${vpCount} 組「南無阿彌」聲紋（比對門檻 ${vpPct}%）`
+          : `尚未學習專屬「南無阿彌」聲紋（目前門檻 ${vpPct}%）`;
+        el.btnClearVp.disabled = vpCount === 0;
+        if (!vpRuntime.recording) {
+          el.btnLearnVp.textContent = vpCount > 0
+            ? `🎙️ 再錄 1 組「南無阿彌」強化準度（目前 ${vpCount} 組）`
+            : '🎙️ 學習我的「南無阿彌」觸發聲紋';
+        }
+
+        const silPct = Math.round(rmsToPercent(state.breathSilenceThreshold));
+        const trigPct = Math.round(rmsToPercent(state.breathThreshold));
+        el.breathStatus.textContent = state.breathCalibrated
+          ? `已校準：約 ${state.breathSingleSec.toFixed(1)} 秒／遍（靜音線 ${silPct}%・觸發線 ${trigPct}%）`
+          : `預設：最短 ${state.breathMinSec.toFixed(1)} 秒／遍（靜音線 ${silPct}%・觸發線 ${trigPct}%）`;
+
+        el.rapidStatus.textContent = state.rapidCalibrated
+          ? `已測速：約 ${state.rapidPaceSec.toFixed(1)} 秒／遍`
+          : `目前節奏：約 ${state.rapidPaceSec.toFixed(1)} 秒／遍`;
+
+        renderKeywords();
+      }
+
+      function renderKeywords() {
+        el.keywordChips.innerHTML = '';
+        state.keywords.forEach((kw) => {
+          const chip = document.createElement('span');
+          chip.className = 'kw-chip';
+          chip.textContent = kw;
+          if (state.keywords.length > 1) {
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'kw-remove';
+            rm.textContent = '×';
+            rm.setAttribute('aria-label', `移除 ${kw}`);
+            rm.addEventListener('click', () => {
+              state.keywords = state.keywords.filter((item) => item !== kw);
+              saveState();
+              renderKeywords();
+            });
+            chip.appendChild(rm);
+          }
+          el.keywordChips.appendChild(chip);
+        });
+      }
+
+      function incrementCount(source = 'auto') {
+        const todayKey = getTodayKey();
+        if (state.todayDate !== todayKey) {
+          state.todayDate = todayKey;
+          state.todayCount = 0;
+        }
+
+        state.currentCount += 1;
+        state.todayCount += 1;
+        state.totalCount += 1;
+        saveState();
+
+        // 數字微彈動畫
+        el.currentCount.classList.remove('bump');
+        void el.currentCount.offsetWidth;
+        el.currentCount.classList.add('bump');
+        setTimeout(() => el.currentCount.classList.remove('bump'), 200);
+
+        const goal = GOALS[state.goalIndex] ?? 21;
+        const justReachedGoal = goal > 0 && state.currentCount === goal;
+
+        if (justReachedGoal) {
+          triggerVisualGlow(true);
+          if (navigator.vibrate) navigator.vibrate([120, 80, 220]);
+          playSingingBowl();
+          showToast(`✨ 圓滿達成 ${goal} 遍，功德無量（可繼續念誦）`, 4200);
+        } else {
+          triggerVisualGlow(false);
+          if (state.vibrateOn && navigator.vibrate) {
+            navigator.vibrate(40);
+          }
+          if (state.soundOn) {
+            playWoodenFish();
+          }
+        }
+
+        renderAll();
+      }
+
+      function decrementCount() {
+        if (state.currentCount <= 0) return;
+        state.currentCount -= 1;
+        if (state.todayCount > 0) state.todayCount -= 1;
+        if (state.totalCount > 0) state.totalCount -= 1;
+        saveState();
+        renderAll();
+      }
+
+      /* =====================================================
+         模式 A：語音關鍵字偵測 (Web Speech API)
+         ===================================================== */
+      function promptFallbackToAudio(reasonText) {
+        stopAutoCounting(false);
+        showToast(
+          `<div>${reasonText}<br/>建議切換至離線音訊模式，iPhone 與 Android 皆順暢：</div>
+           <div class="toast-actions">
+             <button class="toast-btn" id="toastSwitchBreath" type="button">切換「換氣停頓」</button>
+             <button class="toast-btn" id="toastSwitchRapid" type="button">切換「極速連念」</button>
+           </div>`,
+          9000
+        );
+        setTimeout(() => {
+          const b1 = document.getElementById('toastSwitchBreath');
+          const b2 = document.getElementById('toastSwitchRapid');
+          if (b1) {
+            b1.addEventListener('click', () => {
+              el.toast.classList.remove('show');
+              switchMode('breath');
+              startAutoCounting();
+            });
+          }
+          if (b2) {
+            b2.addEventListener('click', () => {
+              el.toast.classList.remove('show');
+              switchMode('rapid');
+              startAutoCounting();
+            });
+          }
+        }, 0);
+      }
+
+      function extractCleanCandidate(raw) {
+        const cleaned = (raw || '').replace(/[\s，。、！？,.\-!?;；:：]/g, '');
+        if (!cleaned) return '';
+        // 若句子較長，取結尾 4 字（對應「南無阿彌」的同音辨識結果）
+        return cleaned.length > 4 ? cleaned.slice(-4) : cleaned;
+      }
+
+      function startSpeechMode() {
+        if (!SpeechRecognitionAPI) {
+          setMicStatus('不支援語音辨識', 'err');
+          setSpeechLive('此瀏覽器不支援 Web Speech API，請改用「換氣停頓」或「極速連念」。', true);
+          promptFallbackToAudio('此瀏覽器不支援即時語音辨識。');
+          return false;
+        }
+
+        speechFatalError = false;
+        speechConsumedMap.clear();
+        const rec = new SpeechRecognitionAPI();
+        rec.lang = state.speechLang;
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 5;
+
+        rec.onstart = () => {
+          setStatus(`聆聽關鍵字中（${state.speechLang === 'zh-HK' ? '粵語' : '國語'}）`, 'live');
+          setMicStatus('麥克風運作中（語音辨識）', 'ok');
+          setSpeechLive('聆聽中，請自然念誦…', false);
+        };
+
+        rec.onresult = (event) => {
+          const now = Date.now();
+          let latestTranscript = '';
+
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const result = event.results[i];
+            const primaryRaw = result[0]?.transcript || '';
+            latestTranscript = primaryRaw;
+
+            const prevConsumed = speechConsumedMap.get(i) || 0;
+            let triggeredInResult = false;
+
+            // 檢查所有候選辨識結果（去除空白與標點符號，避免「娑 婆 訶」比對失敗）
+            for (let altIdx = 0; altIdx < result.length; altIdx++) {
+              const cleaned = (result[altIdx]?.transcript || '').replace(/[\s，。、！？,.\-!?;；:：]/g, '');
+              if (!cleaned) continue;
+              const startOffset = prevConsumed <= cleaned.length ? prevConsumed : 0;
+              const unseen = cleaned.slice(startOffset);
+              if (!unseen) continue;
+
+              let matchedEnd = -1;
+              for (const kw of state.keywords) {
+                if (!kw) continue;
+                const idx = unseen.indexOf(kw);
+                if (idx !== -1) {
+                  const endPos = idx + kw.length;
+                  if (matchedEnd === -1 || endPos < matchedEnd) {
+                    matchedEnd = endPos;
+                  }
+                }
+              }
+
+              if (matchedEnd !== -1) {
+                speechConsumedMap.set(i, startOffset + matchedEnd);
+                triggeredInResult = true;
+                break;
+              }
+            }
+
+            if (triggeredInResult && now - lastSpeechTriggerTime >= 1800) {
+              lastSpeechTriggerTime = now;
+              incrementCount('speech');
+            }
+          }
+
+          if (latestTranscript.trim()) {
+            const displaySnippet = latestTranscript.trim().slice(-20);
+            el.heardPreview.textContent = displaySnippet;
+            setSpeechLive(displaySnippet, false);
+            lastHeardCandidate = extractCleanCandidate(latestTranscript);
+            el.btnAddHeard.disabled = !lastHeardCandidate;
+            el.btnQuickAddHeard.disabled = !lastHeardCandidate;
+            el.btnAddHeard.textContent = lastHeardCandidate
+              ? `＋ 將「${lastHeardCandidate}」加入觸發清單`
+              : '＋ 將此詞加入觸發清單';
+            el.btnQuickAddHeard.textContent = lastHeardCandidate
+              ? `＋加入「${lastHeardCandidate}」`
+              : '＋加入';
+          }
+        };
+
+        rec.onerror = (e) => {
+          const errMap = {
+            'not-allowed': '未授權麥克風，請於瀏覽器網址列允許麥克風權限。',
+            'service-not-allowed': '瀏覽器拒絕語音辨識服務，請改用離線音訊模式。',
+            'no-speech': '暫未偵測到人聲，持續聆聽中…',
+            'audio-capture': '無法存取麥克風，請檢查裝置是否被其他程式佔用。',
+            'network': '語音辨識連線失敗（請改用離線的「換氣停頓」或「極速連念」）。',
+            'language-not-supported': '瀏覽器不支援所選語言，請切換語言或改用音訊模式。',
+            'aborted': '語音辨識暫時中斷，自動重啟中…'
+          };
+          const msg = errMap[e.error] || `語音辨識錯誤：${e.error}`;
+
+          if (e.error === 'no-speech' || e.error === 'aborted') {
+            setSpeechLive(msg, false);
+            return;
+          }
+
+          setSpeechLive(msg, true);
+
+          if (e.error === 'audio-capture' && micStream) {
+            // 若部分手機同時開啟音量表導致麥克風衝突，釋放音量表讓語音辨識獨佔
+            closeMicrophone();
+            return;
+          }
+
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            speechFatalError = true;
+            setMicStatus('未授權麥克風', 'err');
+            promptFallbackToAudio('麥克風或語音辨識未授權。');
+          } else if (e.error === 'language-not-supported' || e.error === 'network') {
+            speechFatalError = true;
+            setMicStatus('語音辨識異常', 'err');
+            promptFallbackToAudio('目前環境無法使用語音辨識服務。');
+          }
+        };
+
+        rec.onend = () => {
+          if (isRunning && state.mode === 'speech' && !speechFatalError) {
+            clearTimeout(speechRestartTimer);
+            speechRestartTimer = setTimeout(() => {
+              if (isRunning && state.mode === 'speech' && !speechFatalError) {
+                try {
+                  speechConsumedMap.clear();
+                  rec.start();
+                } catch {
+                  // 若同一實例重啟失敗，重建實例無縫接續
+                  startSpeechMode();
+                }
+              }
+            }, 150);
+          }
+        };
+
+        recognition = rec;
+        try {
+          rec.start();
+          return true;
+        } catch {
+          speechFatalError = true;
+          setMicStatus('無法啟動語音辨識', 'err');
+          setSpeechLive('無法啟動語音辨識，請改用離線音訊模式。', true);
+          promptFallbackToAudio('無法啟動語音辨識。');
+          return false;
+        }
+      }
+
+      function stopSpeechMode() {
+        clearTimeout(speechRestartTimer);
+        if (recognition) {
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.onresult = null;
+          try {
+            recognition.stop();
+          } catch {}
+          recognition = null;
+        }
+      }
+
+      /* =====================================================
+         共用本地麥克風引擎（模式 B、模式 C 與即時音量監測）
+         ===================================================== */
+      async function openMicrophone(silentFail = false) {
+        const ctx = await ensureAudioContext();
+        if (!ctx) {
+          if (!silentFail) setMicStatus('不支援 Web Audio', 'err');
+          return false;
+        }
+        if (ctx.state === 'suspended') {
+          setMicStatus('音訊引擎已暫停（請再點一次開始）', 'warn');
+        }
+        if (micStream && analyser) {
+          if (ctx.state === 'running') setMicStatus('麥克風運作中', 'ok');
+          return true;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          if (!silentFail) {
+            setMicStatus('瀏覽器不支援麥克風', 'err');
+            showToast('此瀏覽器不支援麥克風存取，請使用系統瀏覽器開啟。', 4500);
+          }
+          return false;
+        }
+        try {
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: true,
+                autoGainControl: true
+              }
+            });
+          } catch {
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+
+          if (ctx.state === 'suspended') {
+            await ctx.resume();
+          }
+
+          micSource = ctx.createMediaStreamSource(micStream);
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 1024;
+          analyser.smoothingTimeConstant = 0.2;
+          micSource.connect(analyser);
+          byteTimeDomainBuf = new Uint8Array(analyser.fftSize);
+          byteFreqBuf = new Uint8Array(analyser.frequencyBinCount);
+          setMicStatus(ctx.state === 'running' ? '麥克風運作中' : '音訊引擎已暫停', ctx.state === 'running' ? 'ok' : 'warn');
+          return true;
+        } catch (err) {
+          if (!silentFail) {
+            const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+            setMicStatus(denied ? '未授權麥克風' : '無法啟動麥克風', 'err');
+            showToast('請允許麥克風權限，才能進行自動念誦偵測。', 4500);
+          }
+          return false;
+        }
+      }
+
+      function closeMicrophone() {
+        if (audioRafId) {
+          cancelAnimationFrame(audioRafId);
+          audioRafId = null;
+        }
+        if (micSource) {
+          try { micSource.disconnect(); } catch {}
+          micSource = null;
+        }
+        analyser = null;
+        byteTimeDomainBuf = null;
+        byteFreqBuf = null;
+        if (micStream) {
+          micStream.getTracks().forEach((t) => t.stop());
+          micStream = null;
+        }
+        updateMeterUI(0);
+      }
+
+      function readRms() {
+        if (!analyser || !byteTimeDomainBuf) return 0;
+        // 統一使用 getByteTimeDomainData() 計算時域 RMS，確保低沉人聲也能準確反映
+        analyser.getByteTimeDomainData(byteTimeDomainBuf);
+        let sum = 0;
+        for (let i = 0; i < byteTimeDomainBuf.length; i++) {
+          const normalized = (byteTimeDomainBuf[i] - 128) / 128;
+          sum += normalized * normalized;
+        }
+        return Math.sqrt(sum / byteTimeDomainBuf.length);
+      }
+
+      /* 抽取 16 頻帶原始對數能量（150Hz~5500Hz，完整涵蓋「娑」高頻齒音與「婆訶」母音） */
+      function extractRawBandEnergies() {
+        if (!analyser || !byteFreqBuf) return null;
+        analyser.getByteFrequencyData(byteFreqBuf);
+        const minBin = 3;
+        const maxBin = Math.min(128, byteFreqBuf.length - 1);
+        const vec = new Array(VP_BANDS).fill(0);
+
+        for (let b = 0; b < VP_BANDS; b++) {
+          const t0 = b / VP_BANDS;
+          const t1 = (b + 1) / VP_BANDS;
+          const s = Math.floor(minBin * Math.pow(maxBin / minBin, t0));
+          const e = Math.max(s + 1, Math.floor(minBin * Math.pow(maxBin / minBin, t1)));
+          let sum = 0;
+          let count = 0;
+          for (let k = s; k <= e && k <= maxBin; k++) {
+            sum += byteFreqBuf[k];
+            count++;
+          }
+          vec[b] = count > 0 ? Math.log1p(sum / count) : 0;
+        }
+        return vec;
+      }
+
+      /* 建立高精準 ZNCC 聲紋特徵（去除人聲底色與靜態麥克風頻響，只比對「字音時序變化＋三音節節奏」） */
+      function buildVoiceprintSignature(frames) {
+        if (!frames.length) return null;
+        const sampled = [];
+        for (let i = 0; i < VP_STEPS; i++) {
+          const pos = (i / Math.max(1, VP_STEPS - 1)) * (frames.length - 1);
+          sampled.push(frames[Math.round(pos)]);
+        }
+
+        // 1. 計算每個頻帶在時間軸上的平均，做零均值化（消除講話者固定音色，大幅降低其他字詞誤判）
+        const flat = new Array(VP_STEPS * VP_BANDS);
+        for (let b = 0; b < VP_BANDS; b++) {
+          let mean = 0;
+          for (let t = 0; t < VP_STEPS; t++) mean += sampled[t].vec[b];
+          mean /= VP_STEPS;
+          for (let t = 0; t < VP_STEPS; t++) {
+            flat[t * VP_BANDS + b] = sampled[t].vec[b] - mean;
+          }
+        }
+        let specNorm = 0;
+        for (let i = 0; i < flat.length; i++) specNorm += flat[i] * flat[i];
+        specNorm = Math.sqrt(specNorm);
+        if (specNorm < 1e-5) return null;
+        for (let i = 0; i < flat.length; i++) {
+          flat[i] = Number((flat[i] / specNorm).toFixed(3));
+        }
+
+        // 2. 計算零均值音量包絡（捕捉「娑-婆-訶」三音節起伏節奏）
+        const env = new Array(VP_STEPS);
+        let envMean = 0;
+        for (let t = 0; t < VP_STEPS; t++) envMean += sampled[t].rms;
+        envMean /= VP_STEPS;
+        let envNorm = 0;
+        for (let t = 0; t < VP_STEPS; t++) {
+          env[t] = sampled[t].rms - envMean;
+          envNorm += env[t] * env[t];
+        }
+        envNorm = Math.sqrt(envNorm);
+        for (let t = 0; t < VP_STEPS; t++) {
+          env[t] = envNorm > 1e-5 ? Number((env[t] / envNorm).toFixed(3)) : 0;
+        }
+
+        return { spec: flat, env };
+      }
+
+      /* 計算兩組高精準 ZNCC 聲紋相似度（0 ~ 1；無關字詞約 0.0~0.3，目標字詞約 0.6~0.88） */
+      function compareVoiceprint(sigA, sigB) {
+        if (!sigA || !sigB || sigA.spec.length !== sigB.spec.length) return 0;
+        let specDot = 0;
+        for (let i = 0; i < sigA.spec.length; i++) {
+          specDot += sigA.spec[i] * sigB.spec[i];
+        }
+        let envDot = 0;
+        for (let i = 0; i < sigA.env.length; i++) {
+          envDot += sigA.env[i] * sigB.env[i];
+        }
+        const combined = 0.78 * Math.max(0, specDot) + 0.22 * Math.max(0, envDot);
+        return Math.max(0, Math.min(1, combined));
+      }
+
+      /* 專屬聲紋即時比對引擎（滑動視窗＋三種語速容錯） */
+      function processVoiceprintFrame(rms, now) {
+        if (now - vpRuntime.lastSampleTime < 33) return;
+        vpRuntime.lastSampleTime = now;
+
+        const vec = extractRawBandEnergies();
+        if (!vec) return;
+
+        vpRuntime.ringBuffer.push({ t: now, rms, vec });
+        const cutoff = now - 2400;
+        while (vpRuntime.ringBuffer.length > 0 && vpRuntime.ringBuffer[0].t < cutoff) {
+          vpRuntime.ringBuffer.shift();
+        }
+
+        if (now - vpRuntime.lastMatchCheck < 90) return;
+        vpRuntime.lastMatchCheck = now;
+
+        const activeThresh = Math.max(0.015, state.breathSilenceThreshold);
+        const recent = vpRuntime.ringBuffer.filter((f) => f.t >= now - 250);
+        const hasVoice = recent.some((f) => f.rms >= activeThresh);
+        if (!hasVoice) {
+          if (now >= vpRuntime.justMatchedUntil) {
+            setSpeechLive(`聆聽專屬「南無阿彌」聲紋中…（門檻 ${Math.round(state.voiceprintThreshold * 100)}%）`, false);
+          }
+          return;
+        }
+
+        let bestScore = 0;
+        const speedScales = [0.85, 1.0, 1.18];
+
+        for (const tpl of state.voiceprints) {
+          const baseMs = Math.max(350, Math.min(1900, tpl.durationSec * 1000));
+          for (const scale of speedScales) {
+            const winMs = baseMs * scale;
+            const winStart = now - winMs;
+            const seg = vpRuntime.ringBuffer.filter((f) => f.t >= winStart);
+            if (seg.length < 7) continue;
+            const voicedCount = seg.filter((f) => f.rms >= activeThresh).length;
+            if (voicedCount / seg.length < 0.5) continue;
+
+            const candidate = buildVoiceprintSignature(seg);
+            const score = compareVoiceprint(candidate, tpl.sig);
+            if (score > bestScore) bestScore = score;
+          }
+        }
+
+        const scorePct = Math.round(bestScore * 100);
+        const targetPct = Math.round(state.voiceprintThreshold * 100);
+
+        // 2.2 秒冷卻時間，避免單遍中重複觸發
+        if (bestScore >= state.voiceprintThreshold && now - vpRuntime.lastTriggerTime >= 2200) {
+          vpRuntime.lastTriggerTime = now;
+          vpRuntime.justMatchedUntil = now + 1100;
+          vpRuntime.ringBuffer = [];
+          incrementCount('voiceprint');
+          setSpeechLive(`✓ 匹配專屬聲紋（相似度 ${scorePct}%），已 +1！`, false);
+        } else if (now >= vpRuntime.justMatchedUntil) {
+          setSpeechLive(`聲紋比對中｜相似度 ${scorePct}%（門檻 ${targetPct}%）`, false);
+        }
+      }
+
+      function runAudioLoop() {
+        const now = performance.now();
+        const rms = readRms();
+
+        // 即時更新主畫面音量跳動條
+        updateMeterUI(rms);
+        if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+          setMicStatus('音訊引擎已暫停', 'warn');
+        }
+
+        // 若正在學習專屬聲紋，每 33ms 收集一次頻譜特徵
+        if (vpRuntime.recording) {
+          if (now - vpRuntime.lastSampleTime >= 33) {
+            vpRuntime.lastSampleTime = now;
+            const vec = extractRawBandEnergies();
+            if (vec) {
+              vpRuntime.recFrames.push({ t: now, rms, vec });
+            }
+          }
+          setDetectLive(`正在聆聽您的「南無阿彌」聲紋（目前音量 ${Math.round(rmsToPercent(rms))}%）...`, true);
+          audioRafId = requestAnimationFrame(runAudioLoop);
+          return;
+        }
+
+        // 若正在校準，收集樣本並更新提示
+        if (calibration.active) {
+          if (calibration.active === 'syllable') {
+            if (detectSyllablePulse(rms, now)) {
+              syllableState.calibCount += 1;
+              el.btnCalibSyllable.textContent = `✓ 念完 1 遍，點此完成（已測 ${syllableState.calibCount} 字）`;
+            }
+            setDetectLive(`字數校準中：已偵測 ${syllableState.calibCount} 個音節波峰...`, true);
+            audioRafId = requestAnimationFrame(runAudioLoop);
+            return;
+          }
+
+          calibration.samples.push({ t: now, rms });
+          const elapsedMs = now - calibration.startTime;
+          if (elapsedMs < 500) {
+            setDetectLive('正在取樣環境底噪，請稍候 0.5 秒...', false);
+          } else if (!calibration.noiseReadyNotified) {
+            calibration.noiseReadyNotified = true;
+            if (state.vibrateOn && navigator.vibrate) navigator.vibrate(30);
+            if (calibration.active === 'breath') {
+              el.btnCalibBreath.textContent = '✓ 念完 1 遍，點此完成';
+              setDetectLive('底噪取樣完成！請開始念誦 1 遍...', true);
+            } else if (calibration.active === 'rapid') {
+              el.btnCalibRapid.textContent = '✓ 念完 5 遍，點此完成';
+              setDetectLive('底噪取樣完成！請連念 5 遍...', true);
+            }
+          }
+          audioRafId = requestAnimationFrame(runAudioLoop);
+          return;
+        }
+
+        // 柔和呼吸光環微幅回應音量
+        if (isRunning) {
+          const scale = 0.96 + Math.min(0.18, rms * 1.6);
+          el.zenAura.style.transform = `scale(${scale.toFixed(3)})`;
+        }
+
+        if (isRunning && state.mode === 'syllable') {
+          processSyllableFrame(rms, now);
+        } else if (isRunning && state.mode === 'speech' && state.voiceprints.length > 0) {
+          processVoiceprintFrame(rms, now);
+        } else if (isRunning && state.mode === 'breath') {
+          processBreathFrame(rms, now);
+        } else if (isRunning && state.mode === 'rapid') {
+          processRapidFrame(rms, now);
+        }
+
+        if (isRunning || calibration.active || vpRuntime.recording) {
+          audioRafId = requestAnimationFrame(runAudioLoop);
+        }
+      }
+
+      /* 模式四：音節字數波峰偵測（Syllable Pulse Mode）
+         支援上升越過門檻（>= 0.03s）與連讀微幅波谷回升（24% 落差＋18% 回彈），防抖冷卻 0.09s */
+      function resetSyllableDetector(resetCount = false) {
+        if (resetCount) syllableState.count = 0;
+        syllableState.smoothRms = 0;
+        syllableState.belowThreshold = true;
+        syllableState.aboveStart = 0;
+        syllableState.lastPulseTime = 0;
+        syllableState.peakRms = 0;
+        syllableState.inDip = false;
+        syllableState.dipRms = 0;
+      }
+
+      function detectSyllablePulse(rms, now) {
+        // 輕微平滑濾除單幀雜訊，同時保留每個字的快速起伏
+        syllableState.smoothRms = syllableState.smoothRms
+          ? syllableState.smoothRms * 0.45 + rms * 0.55
+          : rms;
+        const sRms = syllableState.smoothRms;
+
+        const threshold = state.syllableThreshold || 0.022;
+        const rearmThreshold = threshold * 0.78;
+        const minHoldMs = 30;      // 0.03 秒快速起音確認，避免漏掉輕短字
+        const cooldownMs = 90;     // 0.09 秒防抖冷卻，支援每分鐘 300+ 字極速念誦
+
+        if (sRms < rearmThreshold) {
+          syllableState.belowThreshold = true;
+          syllableState.aboveStart = 0;
+          syllableState.peakRms = 0;
+          syllableState.inDip = false;
+          return false;
+        }
+
+        if (sRms >= threshold) {
+          // 情況一：從門檻線以下升至門檻線以上（獨立音節）
+          if (syllableState.belowThreshold) {
+            if (syllableState.aboveStart === 0) {
+              syllableState.aboveStart = now;
+            }
+            if (now - syllableState.aboveStart >= minHoldMs && now - syllableState.lastPulseTime >= cooldownMs) {
+              syllableState.lastPulseTime = now;
+              syllableState.belowThreshold = false;
+              syllableState.aboveStart = 0;
+              syllableState.peakRms = sRms;
+              syllableState.inDip = false;
+              return true;
+            }
+            return false;
+          }
+
+          // 情況二：連讀母音時音量未落回底噪（如「南無阿彌多婆夜」），偵測 24% 波谷＋18% 回升立即計字
+          if (!syllableState.inDip) {
+            if (sRms > syllableState.peakRms) {
+              syllableState.peakRms = sRms;
+            } else if (sRms < syllableState.peakRms * 0.76) {
+              syllableState.inDip = true;
+              syllableState.dipRms = sRms;
+            }
+          } else {
+            if (sRms < syllableState.dipRms) {
+              syllableState.dipRms = sRms;
+            } else if (sRms >= syllableState.dipRms * 1.18 && now - syllableState.lastPulseTime >= cooldownMs) {
+              syllableState.lastPulseTime = now;
+              syllableState.peakRms = sRms;
+              syllableState.inDip = false;
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function processSyllableFrame(rms, now) {
+        const target = state.syllableTarget || 59;
+        const fired = detectSyllablePulse(rms, now);
+        if (fired) {
+          syllableState.count += 1;
+          if (syllableState.count >= target) {
+            syllableState.count = 0;
+            incrementCount('syllable');
+            updateSyllableUI(true);
+            setDetectLive(`✓ 滿 ${target} 字，主計數已 +1！準備下一遍...`, true);
+          } else {
+            updateSyllableUI(true);
+            setDetectLive(`音節偵測中（本遍 ${syllableState.count} / ${target} 字）`, true);
+          }
+        } else if (syllableState.count === 0) {
+          const curPct = Math.round(rmsToPercent(rms));
+          const trigPct = Math.round(rmsToPercent(state.syllableThreshold || 0.03));
+          setDetectLive(`等待開口計字...（目前 ${curPct}%，門檻 ${trigPct}%）`, false);
+        }
+      }
+
+      /* 模式 B：換氣停頓偵測（容錯累計法＋高低雙門檻） */
+      function processBreathFrame(rms, now) {
+        const voiceThreshold = state.breathThreshold;
+        const silenceThreshold = Math.min(state.breathSilenceThreshold, voiceThreshold * 0.78);
+        const targetMinSec = state.breathMinSec || 2.5;
+        const shortGapToleranceSec = 0.35; // 字間短暫氣口容錯，不歸零
+        const breathPauseSec = 0.4;        // 真正換氣停頓門檻
+
+        const curPct = Math.round(rmsToPercent(rms));
+        const trigPct = Math.round(rmsToPercent(voiceThreshold));
+        const silPct = Math.round(rmsToPercent(silenceThreshold));
+
+        const dt = breathState.lastFrameTime
+          ? Math.min(0.1, (now - breathState.lastFrameTime) / 1000)
+          : 0;
+        breathState.lastFrameTime = now;
+
+        if (!breathState.active) {
+          if (rms >= voiceThreshold) {
+            breathState.active = true;
+            breathState.effectiveSpeakSec = dt;
+            breathState.gapSec = 0;
+            setDetectLive(
+              `正在累計念誦時間（已持續 ${breathState.effectiveSpeakSec.toFixed(1)} 秒 / 目標 ${targetMinSec.toFixed(1)} 秒）`,
+              false
+            );
+          } else if (now >= breathState.justCountedUntil) {
+            setDetectLive(`等待開口中...（目前 ${curPct}%，需達 ${trigPct}%）`, false);
+          }
+          return;
+        }
+
+        // 已進入念誦累計狀態：高於「換氣靜音線」即視為仍在發聲
+        if (rms > silenceThreshold) {
+          breathState.effectiveSpeakSec += dt;
+          breathState.gapSec = 0;
+          const reached = breathState.effectiveSpeakSec >= targetMinSec;
+          if (reached) {
+            setDetectLive(
+              `已累計 ${breathState.effectiveSpeakSec.toFixed(1)} 秒！停頓換氣（降至 ${silPct}% 以下）即 +1`,
+              true
+            );
+          } else {
+            setDetectLive(
+              `正在累計念誦時間（已持續 ${breathState.effectiveSpeakSec.toFixed(1)} 秒 / 目標 ${targetMinSec.toFixed(1)} 秒）`,
+              false
+            );
+          }
+          return;
+        }
+
+        // 音量低於換氣靜音線，開始累計停頓時間
+        breathState.gapSec += dt;
+
+        // 小於 0.35 秒的字間短暫氣口：不歸零重置，維持目前累計
+        if (breathState.gapSec < shortGapToleranceSec) {
+          if (breathState.effectiveSpeakSec >= targetMinSec) {
+            setDetectLive(`偵測到換氣（${breathState.gapSec.toFixed(1)} / 0.4 秒），準備 +1...`, true);
+          } else {
+            setDetectLive(
+              `正在累計念誦時間（已持續 ${breathState.effectiveSpeakSec.toFixed(1)} 秒 / 目標 ${targetMinSec.toFixed(1)} 秒）`,
+              false
+            );
+          }
+          return;
+        }
+
+        // 介於 0.35s ~ 0.40s 且已達最短秒數：提示準備 +1
+        if (breathState.gapSec < breathPauseSec) {
+          if (breathState.effectiveSpeakSec >= targetMinSec) {
+            setDetectLive(`偵測到換氣（${breathState.gapSec.toFixed(1)} / 0.4 秒），準備 +1...`, true);
+          }
+          return;
+        }
+
+        // 持續低於靜音線超過 0.4 秒：判定真正換氣
+        if (breathState.effectiveSpeakSec >= targetMinSec) {
+          incrementCount('breath');
+          breathState.justCountedUntil = now + 950;
+          setDetectLive('✓ 偵測到換氣，已 +1！', true);
+        } else {
+          setDetectLive(`發聲未滿 ${targetMinSec.toFixed(1)} 秒（僅 ${breathState.effectiveSpeakSec.toFixed(1)} 秒），等待重新開口...`, false);
+        }
+
+        breathState.active = false;
+        breathState.effectiveSpeakSec = 0;
+        breathState.gapSec = 0;
+      }
+
+      /* 模式 C：極速連念節拍模式（持續發聲累計，靜音 >1.5 秒暫停） */
+      function processRapidFrame(rms, now) {
+        const voiceThreshold = state.rapidThreshold;
+        const silenceThreshold = state.rapidSilenceThreshold;
+        const dt = rapidState.lastFrameTime
+          ? Math.min(0.1, (now - rapidState.lastFrameTime) / 1000)
+          : 0;
+        rapidState.lastFrameTime = now;
+
+        const isSpeaking = rapidState.active ? rms > silenceThreshold : rms >= voiceThreshold;
+
+        if (isSpeaking) {
+          if (!rapidState.active) {
+            rapidState.active = true;
+            setStatus(`連念計數中（約 ${state.rapidPaceSec.toFixed(1)} 秒／遍）`, 'live');
+          }
+          rapidState.silenceStart = 0;
+          rapidState.elapsedSec += dt;
+          setDetectLive(
+            `正在累計念誦時間（本遍 ${rapidState.elapsedSec.toFixed(1)} 秒 / 目標 ${state.rapidPaceSec.toFixed(1)} 秒）`,
+            true
+          );
+        } else if (rapidState.active) {
+          if (rapidState.silenceStart === 0) {
+            rapidState.silenceStart = now;
+          }
+          if (now - rapidState.silenceStart >= 1500) {
+            rapidState.active = false;
+            rapidState.elapsedSec = 0;
+            setStatus('靜音暫停中，出聲即續計', 'paused-voice');
+            setDetectLive('靜音暫停中，等待開口續計...', false);
+          } else {
+            // 短於 1.5 秒的微停頓保持節拍流暢
+            rapidState.elapsedSec += dt;
+          }
+        } else {
+          setDetectLive('等待開口中...', false);
+        }
+
+        if (rapidState.active && rapidState.elapsedSec >= state.rapidPaceSec) {
+          rapidState.elapsedSec -= state.rapidPaceSec;
+          incrementCount('rapid');
+        }
+      }
+
+      /* =====================================================
+         開始 / 停止自動計數
+         ===================================================== */
+      async function startAutoCounting() {
+        if (calibration.active || vpRuntime.recording) {
+          showToast('請先完成目前的校準或聲紋學習。', 2500);
+          return;
+        }
+        // 強制喚醒 AudioContext，避免手機瀏覽器預設鎖在 suspended 狀態
+        await ensureAudioContext();
+        isRunning = true;
+        renderAll();
+        requestWakeLock();
+
+        if (state.mode === 'speech') {
+          // 若已學習專屬「南無阿彌」聲紋，優先啟用 100% 離線聲紋比對引擎
+          if (state.voiceprints.length > 0) {
+            stopSpeechMode();
+            const micOk = await openMicrophone(false);
+            if (!micOk) {
+              isRunning = false;
+              releaseWakeLock();
+              setStatus('靜心待命', 'idle');
+              renderAll();
+              return;
+            }
+            vpRuntime.ringBuffer = [];
+            vpRuntime.lastSampleTime = 0;
+            vpRuntime.lastMatchCheck = 0;
+            setStatus(`專屬聲紋比對中（${state.voiceprints.length} 組樣本）`, 'live');
+            setSpeechLive(`聆聽專屬「南無阿彌」聲紋中…（門檻 ${Math.round(state.voiceprintThreshold * 100)}%）`, false);
+            if (!audioRafId) {
+              audioRafId = requestAnimationFrame(runAudioLoop);
+            }
+            return;
+          }
+
+          // 未建立聲紋時使用系統語音關鍵字辨識（不與 getUserMedia 搶麥克風）
+          closeMicrophone();
+          const ok = startSpeechMode();
+          if (!ok) {
+            isRunning = false;
+            releaseWakeLock();
+            renderAll();
+          }
+          return;
+        }
+
+        const micOk = await openMicrophone(false);
+        if (!micOk) {
+          isRunning = false;
+          releaseWakeLock();
+          setStatus('靜心待命', 'idle');
+          renderAll();
+          return;
+        }
+
+        if (state.mode === 'syllable') {
+          resetSyllableDetector(false);
+          setStatus(`音節計字中（目標 ${state.syllableTarget} 字／遍）`, 'live');
+          setDetectLive(`音節偵測中（本遍 ${syllableState.count} / ${state.syllableTarget} 字）`, false);
+        } else if (state.mode === 'breath') {
+          breathState.active = false;
+          breathState.effectiveSpeakSec = 0;
+          breathState.gapSec = 0;
+          breathState.lastFrameTime = performance.now();
+          breathState.justCountedUntil = 0;
+          setStatus('換氣偵測聆聽中', 'live');
+          setDetectLive('等待開口中...', false);
+        } else if (state.mode === 'rapid') {
+          rapidState.active = false;
+          rapidState.elapsedSec = 0;
+          rapidState.lastFrameTime = performance.now();
+          rapidState.silenceStart = 0;
+          setStatus('等待出聲開始連念', 'paused-voice');
+          setDetectLive('等待開口中...', false);
+        }
+
+        if (!audioRafId) {
+          audioRafId = requestAnimationFrame(runAudioLoop);
+        }
+      }
+
+      function stopAutoCounting(updateStatus = true) {
+        isRunning = false;
+        stopSpeechMode();
+        if (!calibration.active && !vpRuntime.recording) {
+          closeMicrophone();
+        }
+        releaseWakeLock();
+        el.zenAura.style.transform = '';
+        if (updateStatus) {
+          setStatus('靜心待命', 'idle');
+          setMicStatus('音訊引擎已暫停', '');
+        }
+        renderAll();
+      }
+
+      /* =====================================================
+         專屬「娑婆訶」觸發聲紋學習（100% 離線頻譜特徵，不存音檔）
+         ===================================================== */
+      async function toggleLearnVoiceprint() {
+        if (calibration.active) return;
+
+        if (vpRuntime.recording) {
+          // 結束採樣並自動裁切前後靜音，儲存為 18x16 頻譜特徵
+          const rawFrames = vpRuntime.recFrames;
+          vpRuntime.recording = false;
+          vpRuntime.recFrames = [];
+          el.btnLearnVp.classList.remove('recording');
+          if (!isRunning) closeMicrophone();
+
+          if (rawFrames.length < 8) {
+            showToast('收音時間太短，請清楚念一次「南無阿彌」再點完成。', 3200);
+            renderAll();
+            return;
+          }
+
+          // 自動找出發聲區間（裁切前後空白）
+          const peakRms = rawFrames.reduce((m, f) => Math.max(m, f.rms), 0);
+          const trimThresh = Math.max(0.012, peakRms * 0.22);
+          let firstIdx = -1;
+          let lastIdx = -1;
+          for (let i = 0; i < rawFrames.length; i++) {
+            if (rawFrames[i].rms >= trimThresh) {
+              if (firstIdx === -1) firstIdx = i;
+              lastIdx = i;
+            }
+          }
+
+          if (firstIdx === -1 || lastIdx - firstIdx < 5) {
+            showToast('沒有偵測到明顯人聲，請靠近麥克風再念一次「南無阿彌」。', 3400);
+            renderAll();
+            return;
+          }
+
+          const trimmed = rawFrames.slice(firstIdx, lastIdx + 1);
+          const durationSec = Math.max(0.35, Math.min(2.0, (trimmed[trimmed.length - 1].t - trimmed[0].t) / 1000));
+          const sig = buildVoiceprintSignature(trimmed);
+          if (!sig) {
+            showToast('聲紋特徵不明顯，請再清楚念一次「南無阿彌」。', 3200);
+            renderAll();
+            return;
+          }
+          const template = {
+            v: 2,
+            durationSec: Number(durationSec.toFixed(2)),
+            sig
+          };
+
+          // 最多保留 3 組最新樣本
+          state.voiceprints.push(template);
+          if (state.voiceprints.length > 3) {
+            state.voiceprints.shift();
+          }
+          saveState();
+          renderAll();
+          showToast(`✓ 已儲存您的「南無阿彌」專屬聲紋（共 ${state.voiceprints.length} 組，100% 離線）`, 3600);
+          return;
+        }
+
+        // 開始聆聽專屬觸發音
+        if (isRunning) stopAutoCounting();
+        await ensureAudioContext();
+        const ok = await openMicrophone(false);
+        if (!ok) return;
+
+        vpRuntime.recording = true;
+        vpRuntime.recFrames = [];
+        vpRuntime.lastSampleTime = 0;
+        el.detectLiveLine.classList.remove('hidden');
+        el.btnLearnVp.classList.add('recording');
+        el.btnLearnVp.textContent = '✓ 念完「南無阿彌」點此完成';
+        if (!audioRafId) {
+          audioRafId = requestAnimationFrame(runAudioLoop);
+        }
+      }
+
+      function switchMode(newMode) {
+        if (state.mode === newMode) return;
+        const wasRunning = isRunning;
+        if (wasRunning) stopAutoCounting(false);
+        state.mode = newMode;
+        saveState();
+        renderAll();
+        if (wasRunning) {
+          startAutoCounting();
+        }
+      }
+
+      /* =====================================================
+         一鍵傻瓜校準（先取樣 0.5 秒環境底噪，同步更新高低雙門檻）
+         ===================================================== */
+      function computeDualThresholds(samples, startTime) {
+        if (!samples.length) {
+          return { silenceRms: 0.016, voiceRms: 0.03, activeChantSec: 3.0 };
+        }
+        const noiseCutTime = startTime + 500;
+        const noiseSamples = samples.filter((s) => s.t <= noiseCutTime);
+        const chantSamples = samples.filter((s) => s.t > noiseCutTime);
+
+        const noisePool = noiseSamples.length >= 5 ? noiseSamples : samples.slice(0, Math.max(5, Math.floor(samples.length * 0.2)));
+        const noiseAvgPct =
+          noisePool.reduce((acc, s) => acc + rmsToPercent(s.rms), 0) / noisePool.length;
+
+        // 換氣靜音線 = 環境底噪 + 5%
+        const silencePct = Math.max(4, Math.min(45, noiseAvgPct + 5));
+
+        // 篩選出有效念誦人聲樣本，計算試念平均音量
+        const vocalPool = chantSamples.filter((s) => rmsToPercent(s.rms) > silencePct);
+        let voiceAvgPct = 25;
+        if (vocalPool.length >= 5) {
+          voiceAvgPct =
+            vocalPool.reduce((acc, s) => acc + rmsToPercent(s.rms), 0) / vocalPool.length;
+        } else if (chantSamples.length > 0) {
+          const sortedPct = chantSamples.map((s) => rmsToPercent(s.rms)).sort((a, b) => a - b);
+          const topSlice = sortedPct.slice(Math.floor(sortedPct.length * 0.5));
+          voiceAvgPct = topSlice.reduce((a, b) => a + b, 0) / topSlice.length;
+        }
+
+        // 人聲觸發線 = 試念平均音量的 60%（且確保高於靜音線至少 4%）
+        const voicePct = Math.max(silencePct + 4, Math.min(80, voiceAvgPct * 0.6));
+
+        const silenceRms = silencePct / 500;
+        const voiceRms = voicePct / 500;
+
+        // 計算實際有效念誦時長（排除開頭 0.5 秒底噪取樣與收尾空白）
+        let firstVoice = null;
+        let lastVoice = null;
+        for (const s of chantSamples) {
+          if (s.rms >= silenceRms) {
+            if (firstVoice === null) firstVoice = s.t;
+            lastVoice = s.t;
+          }
+        }
+        const fallbackSec = Math.max(1.2, ((samples[samples.length - 1].t - noiseCutTime) / 1000));
+        const activeChantSec =
+          firstVoice !== null && lastVoice !== null && lastVoice - firstVoice >= 800
+            ? (lastVoice - firstVoice) / 1000
+            : fallbackSec;
+
+        return { silenceRms, voiceRms, activeChantSec };
+      }
+
+      /* 音節字數模式一鍵校準：試念 1 遍自動記錄偵測到的音節波峰數 */
+      async function toggleSyllableCalibration() {
+        if (calibration.active && calibration.active !== 'syllable') return;
+        if (vpRuntime.recording) return;
+
+        if (calibration.active === 'syllable') {
+          const detected = syllableState.calibCount;
+          calibration.active = null;
+          el.btnCalibSyllable.classList.remove('recording');
+          el.btnCalibSyllable.textContent = '🔢 試念 1 遍自動校準字數';
+          if (!isRunning) closeMicrophone();
+
+          if (detected < 10) {
+            showToast(`偵測到的字數太少（僅 ${detected} 字），請完整念完一遍往生咒再點完成。`, 3500);
+            renderAll();
+            return;
+          }
+
+          state.syllableTarget = detected;
+          state.syllableCalibrated = true;
+          syllableState.count = 0;
+          saveState();
+          renderAll();
+          showToast(`✓ 字數校準完成：單遍設為 ${detected} 字`, 3400);
+          return;
+        }
+
+        if (isRunning) stopAutoCounting();
+        await ensureAudioContext();
+        const ok = await openMicrophone(false);
+        if (!ok) return;
+
+        resetSyllableDetector(false);
+        syllableState.calibCount = 0;
+        calibration.active = 'syllable';
+        calibration.startTime = performance.now();
+        el.detectLiveLine.classList.remove('hidden');
+        el.btnCalibSyllable.classList.add('recording');
+        el.btnCalibSyllable.textContent = '✓ 念完 1 遍，點此完成（已測 0 字）';
+        if (!audioRafId) {
+          audioRafId = requestAnimationFrame(runAudioLoop);
+        }
+      }
+
+      async function toggleBreathCalibration() {
+        if (calibration.active && calibration.active !== 'breath') return;
+
+        if (calibration.active === 'breath') {
+          const elapsedSec = (performance.now() - calibration.startTime) / 1000;
+          const samples = calibration.samples;
+          const startT = calibration.startTime;
+          calibration.active = null;
+          el.btnCalibBreath.classList.remove('recording');
+          el.btnCalibBreath.textContent = '🎙️ 試念 1 遍自動校準';
+
+          if (!isRunning) closeMicrophone();
+
+          if (elapsedSec < 1.3 || samples.length < 20) {
+            showToast('偵測時間太短，請等 0.5 秒底噪取樣後完整念誦一遍再點完成。', 3500);
+            renderAll();
+            return;
+          }
+
+          const { silenceRms, voiceRms, activeChantSec } = computeDualThresholds(samples, startT);
+
+          state.breathSilenceThreshold = silenceRms;
+          state.breathThreshold = voiceRms;
+          state.breathSingleSec = Math.max(1.2, Math.min(20.0, Number(activeChantSec.toFixed(1))));
+          state.breathMinSec = Math.max(1.0, Number((state.breathSingleSec * 0.78).toFixed(1)));
+          state.breathCalibrated = true;
+          saveState();
+          renderAll();
+          showToast(
+            `✓ 校準完成：約 ${state.breathSingleSec.toFixed(1)} 秒／遍（靜音線 ${Math.round(rmsToPercent(silenceRms))}%・觸發線 ${Math.round(rmsToPercent(voiceRms))}%）`,
+            3800
+          );
+          return;
+        }
+
+        // 開始本機記憶體即時振幅分析校準（先取樣 0.5 秒環境底噪，不錄音存檔）
+        if (isRunning) stopAutoCounting();
+        await ensureAudioContext();
+        const ok = await openMicrophone();
+        if (!ok) return;
+
+        calibration.active = 'breath';
+        calibration.startTime = performance.now();
+        calibration.noiseReadyNotified = false;
+        calibration.samples = [];
+        el.detectLiveLine.classList.remove('hidden');
+        el.btnCalibBreath.classList.add('recording');
+        el.btnCalibBreath.textContent = '請保持安靜 0.5 秒（取樣底噪）...';
+        if (!audioRafId) {
+          audioRafId = requestAnimationFrame(runAudioLoop);
+        }
+      }
+
+      async function toggleRapidCalibration() {
+        if (calibration.active && calibration.active !== 'rapid') return;
+
+        if (calibration.active === 'rapid') {
+          const elapsedSec = (performance.now() - calibration.startTime) / 1000;
+          const samples = calibration.samples;
+          const startT = calibration.startTime;
+          calibration.active = null;
+          el.btnCalibRapid.classList.remove('recording');
+          el.btnCalibRapid.textContent = '⏱️ 連念 5 遍自動測速';
+
+          if (!isRunning) closeMicrophone();
+
+          if (elapsedSec < 2.5 || samples.length < 30) {
+            showToast('測速時間太短，請等底噪取樣後連念 5 遍再點完成。', 3500);
+            renderAll();
+            return;
+          }
+
+          const { silenceRms, voiceRms, activeChantSec } = computeDualThresholds(samples, startT);
+          const avgSec = activeChantSec / 5;
+
+          state.rapidSilenceThreshold = silenceRms;
+          state.rapidThreshold = voiceRms;
+          state.rapidPaceSec = Math.max(0.5, Math.min(15.0, Number(avgSec.toFixed(1))));
+          state.rapidCalibrated = true;
+          saveState();
+          renderAll();
+          showToast(
+            `✓ 測速完成：約 ${state.rapidPaceSec.toFixed(1)} 秒／遍（靜音線 ${Math.round(rmsToPercent(silenceRms))}%・觸發線 ${Math.round(rmsToPercent(voiceRms))}%）`,
+            3800
+          );
+          return;
+        }
+
+        if (isRunning) stopAutoCounting();
+        await ensureAudioContext();
+        const ok = await openMicrophone();
+        if (!ok) return;
+
+        calibration.active = 'rapid';
+        calibration.startTime = performance.now();
+        calibration.noiseReadyNotified = false;
+        calibration.samples = [];
+        el.detectLiveLine.classList.remove('hidden');
+        el.btnCalibRapid.classList.add('recording');
+        el.btnCalibRapid.textContent = '請保持安靜 0.5 秒（取樣底噪）...';
+        if (!audioRafId) {
+          audioRafId = requestAnimationFrame(runAudioLoop);
+        }
+      }
+
+      /* =====================================================
+         事件綁定
+         ===================================================== */
+      // 點擊中央計數盤空白處手動 +1
+      el.counterStage.addEventListener('click', async (e) => {
+        if (e.target.closest('button')) return;
+        await ensureAudioContext();
+        incrementCount('manual');
+      });
+
+      el.btnMinus.addEventListener('click', (e) => {
+        e.stopPropagation();
+        decrementCount();
+      });
+
+      // 歸零二次確認（僅歸零本次計數，保留今日與累計總遍數）
+      el.btnReset.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (el.btnReset.classList.contains('confirm-reset')) {
+          clearTimeout(resetConfirmTimer);
+          el.btnReset.classList.remove('confirm-reset');
+          el.btnReset.textContent = '歸零';
+          state.currentCount = 0;
+          syllableState.count = 0;
+          saveState();
+          renderAll();
+          showToast('已將本次計數歸零（今日與累計總遍數已保留）', 2400);
+        } else {
+          el.btnReset.classList.add('confirm-reset');
+          el.btnReset.textContent = '再按一次歸零';
+          clearTimeout(resetConfirmTimer);
+          resetConfirmTimer = setTimeout(() => {
+            el.btnReset.classList.remove('confirm-reset');
+            el.btnReset.textContent = '歸零';
+          }, 3000);
+        }
+      });
+
+      // 切換目標遍數
+      el.goalTrigger.addEventListener('click', () => {
+        state.goalIndex = (state.goalIndex + 1) % GOALS.length;
+        saveState();
+        renderAll();
+      });
+
+      // 經文折疊
+      el.sutraToggle.addEventListener('click', () => {
+        const opened = el.sutraCard.classList.toggle('open');
+        el.sutraToggle.setAttribute('aria-expanded', String(opened));
+        el.sutraToggleHint.textContent = opened ? '收合' : '展開';
+      });
+
+      // 震動與音效快捷開關
+      el.btnVibrate.addEventListener('click', () => {
+        state.vibrateOn = !state.vibrateOn;
+        saveState();
+        renderAll();
+        if (state.vibrateOn && navigator.vibrate) navigator.vibrate(30);
+      });
+
+      el.btnSound.addEventListener('click', async () => {
+        state.soundOn = !state.soundOn;
+        saveState();
+        renderAll();
+        if (state.soundOn) {
+          await ensureAudioContext();
+          playWoodenFish();
+        }
+      });
+
+      // 模式切換膠囊
+      el.modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchMode(btn.dataset.mode);
+        });
+      });
+
+      // 主控大圓鈕
+      el.mainOrb.addEventListener('click', () => {
+        if (isRunning) {
+          stopAutoCounting();
+        } else {
+          startAutoCounting();
+        }
+      });
+
+      // 折疊設定抽屜
+      function openDrawer() {
+        el.drawerBackdrop.classList.add('open');
+        el.settingsDrawer.classList.add('open');
+        el.settingsDrawer.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeDrawer() {
+        if (calibration.active) {
+          // 關閉抽屜時安全取消未完成的校準
+          calibration.active = null;
+          el.btnCalibSyllable.classList.remove('recording');
+          el.btnCalibSyllable.textContent = '🔢 試念 1 遍自動校準字數';
+          el.btnCalibBreath.classList.remove('recording');
+          el.btnCalibBreath.textContent = '🎙️ 試念 1 遍自動校準';
+          el.btnCalibRapid.classList.remove('recording');
+          el.btnCalibRapid.textContent = '⏱️ 連念 5 遍自動測速';
+          if (!isRunning) closeMicrophone();
+        }
+        if (vpRuntime.recording) {
+          vpRuntime.recording = false;
+          vpRuntime.recFrames = [];
+          el.btnLearnVp.classList.remove('recording');
+          if (!isRunning) closeMicrophone();
+        }
+        el.drawerBackdrop.classList.remove('open');
+        el.settingsDrawer.classList.remove('open');
+        el.settingsDrawer.setAttribute('aria-hidden', 'true');
+        renderAll();
+      }
+
+      el.btnSettings.addEventListener('click', openDrawer);
+      el.btnCloseDrawer.addEventListener('click', closeDrawer);
+      el.drawerBackdrop.addEventListener('click', closeDrawer);
+      el.btnDrawerTop.addEventListener('click', () => {
+        el.drawerContent.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // 語言切換
+      function setSpeechLang(lang) {
+        if (state.speechLang === lang) return;
+        state.speechLang = lang;
+        saveState();
+        renderAll();
+        if (isRunning && state.mode === 'speech') {
+          stopSpeechMode();
+          startSpeechMode();
+        }
+      }
+
+      el.langHK.addEventListener('click', () => setSpeechLang('zh-HK'));
+      el.langTW.addEventListener('click', () => setSpeechLang('zh-TW'));
+
+      // 一鍵加入辨識出的同音字（主畫面與設定抽屜共用）
+      function addLastHeardKeyword() {
+        if (!lastHeardCandidate) return;
+        if (!state.keywords.includes(lastHeardCandidate)) {
+          state.keywords.push(lastHeardCandidate);
+          saveState();
+          renderKeywords();
+          showToast(`已將「${lastHeardCandidate}」加入觸發清單`, 2400);
+        } else {
+          showToast(`「${lastHeardCandidate}」已在觸發清單中`, 2000);
+        }
+      }
+
+      el.btnAddHeard.addEventListener('click', addLastHeardKeyword);
+      el.btnQuickAddHeard.addEventListener('click', addLastHeardKeyword);
+
+      // 主畫面快捷鍵：打開設定並定位至聲紋學習
+      el.btnQuickLearnVp.addEventListener('click', () => {
+        openDrawer();
+        el.secSpeech.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // 專屬觸發聲紋學習與調整
+      el.btnLearnVp.addEventListener('click', toggleLearnVoiceprint);
+      el.btnClearVp.addEventListener('click', () => {
+        state.voiceprints = [];
+        saveState();
+        if (isRunning && state.mode === 'speech') {
+          stopAutoCounting();
+        }
+        renderAll();
+        showToast('已清除專屬聲紋，恢復使用系統語音辨識', 2600);
+      });
+      el.btnVpLooser.addEventListener('click', () => {
+        state.voiceprintThreshold = Math.max(0.40, Number((state.voiceprintThreshold - 0.04).toFixed(2)));
+        saveState();
+        renderAll();
+      });
+      el.btnVpStricter.addEventListener('click', () => {
+        state.voiceprintThreshold = Math.min(0.88, Number((state.voiceprintThreshold + 0.04).toFixed(2)));
+        saveState();
+        renderAll();
+      });
+
+      // 一鍵校準按鈕
+      el.btnCalibSyllable.addEventListener('click', toggleSyllableCalibration);
+      el.btnSylMinus.addEventListener('click', () => {
+        state.syllableTarget = Math.max(10, (state.syllableTarget || 59) - 1);
+        saveState();
+        renderAll();
+      });
+      el.btnSylPlus.addEventListener('click', () => {
+        state.syllableTarget = Math.min(200, (state.syllableTarget || 59) + 1);
+        saveState();
+        renderAll();
+      });
+      el.btnCalibBreath.addEventListener('click', toggleBreathCalibration);
+      el.btnCalibRapid.addEventListener('click', toggleRapidCalibration);
+
+      // 極速連念 ±0.1 秒微調
+      el.btnPaceFaster.addEventListener('click', () => {
+        state.rapidPaceSec = Math.max(0.5, Number((state.rapidPaceSec - 0.1).toFixed(1)));
+        saveState();
+        renderAll();
+      });
+
+      el.btnPaceSlower.addEventListener('click', () => {
+        state.rapidPaceSec = Math.min(15.0, Number((state.rapidPaceSec + 0.1).toFixed(1)));
+        saveState();
+        renderAll();
+      });
+
+      // 歸零今日遍數 / 累計總遍數（主畫面與設定抽屜皆採二次確認防誤觸）
+      function bindConfirmReset(buttonEl, defaultLabel, confirmLabel, onConfirm) {
+        let timer = null;
+        buttonEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (buttonEl.dataset.confirm === '1') {
+            clearTimeout(timer);
+            delete buttonEl.dataset.confirm;
+            buttonEl.classList.remove('confirm-reset');
+            buttonEl.textContent = defaultLabel;
+            buttonEl.style.borderColor = '';
+            buttonEl.style.color = '';
+            onConfirm();
+          } else {
+            buttonEl.dataset.confirm = '1';
+            buttonEl.classList.add('confirm-reset');
+            buttonEl.textContent = confirmLabel;
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              delete buttonEl.dataset.confirm;
+              buttonEl.classList.remove('confirm-reset');
+              buttonEl.textContent = defaultLabel;
+              buttonEl.style.borderColor = '';
+              buttonEl.style.color = '';
+            }, 3000);
+          }
+        });
+      }
+
+      const doResetToday = () => {
+        state.todayCount = 0;
+        saveState();
+        renderAll();
+        showToast('已將今日遍數歸零', 2200);
+      };
+
+      const doResetTotal = () => {
+        state.totalCount = 0;
+        saveState();
+        renderAll();
+        showToast('已將累計總遍數歸零', 2200);
+      };
+
+      bindConfirmReset(el.btnQuickResetToday, '歸零', '再按確認', doResetToday);
+      bindConfirmReset(el.btnQuickResetTotal, '歸零', '再按確認', doResetTotal);
+      bindConfirmReset(el.btnResetToday, '歸零今日遍數', '再按一次確認', doResetToday);
+      bindConfirmReset(el.btnResetTotal, '歸零累計總遍數', '再按一次確認', doResetTotal);
+
+      // 初始渲染
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
