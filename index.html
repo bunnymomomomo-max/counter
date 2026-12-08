@@ -4,10 +4,113 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#14110f" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; frame-src 'none';" />
-  <title>往生咒自動計數器</title>
+  <meta name="apple-mobile-web-app-title" content="ZEN COUNTER" />
+  <meta name="application-name" content="ZEN COUNTER" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; media-src 'none'; font-src 'none'; frame-src 'none';" />
+  <title>ZEN COUNTER｜往生咒自動計數器</title>
+  <script>
+    /* 100% 本機離線：透過 SVG 繪製於 512x512 Canvas 並輸出 PNG Favicon 與 Apple Touch Icon */
+    (() => {
+      const size = 512;
+      const cx = 256;
+      const cy = 256;
+      const ringR = 188;
+      const beadCount = 24;
+      let beads = '';
+      for (let i = 0; i < beadCount; i++) {
+        const angle = (i / beadCount) * Math.PI * 2 - Math.PI / 2;
+        const bx = (cx + ringR * Math.cos(angle)).toFixed(2);
+        const by = (cy + ringR * Math.sin(angle)).toFixed(2);
+        const r = i === 0 ? 14 : 9.5;
+        beads += `<circle cx="${bx}" cy="${by}" r="${r}" fill="url(#goldBead)" stroke="#3d2b16" stroke-width="1.5"/>`;
+      }
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
+          <defs>
+            <radialGradient id="bgGrad" cx="50%" cy="38%" r="70%">
+              <stop offset="0%" stop-color="#282019"/>
+              <stop offset="65%" stop-color="#181310"/>
+              <stop offset="100%" stop-color="#14110f"/>
+            </radialGradient>
+            <linearGradient id="goldMain" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f3dbb0"/>
+              <stop offset="50%" stop-color="#d4b27a"/>
+              <stop offset="100%" stop-color="#9e7a44"/>
+            </linearGradient>
+            <radialGradient id="goldBead" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#f8e6c2"/>
+              <stop offset="55%" stop-color="#cfa96c"/>
+              <stop offset="100%" stop-color="#7c5d30"/>
+            </radialGradient>
+          </defs>
+
+          <!-- 深色木質暗夜底色 -->
+          <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+
+          <!-- 念珠圓環細線與念珠 -->
+          <circle cx="256" cy="256" r="188" fill="none" stroke="rgba(212,178,122,0.35)" stroke-width="2.5"/>
+          ${beads}
+
+          <!-- 極簡幾何蓮花 -->
+          <g transform="translate(256, 224)" fill="none" stroke="url(#goldMain)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+            <!-- 中央主瓣 -->
+            <path d="M 0 -76 C 28 -42 28 4 0 36 C -28 4 -28 -42 0 -76 Z" fill="rgba(212,178,122,0.14)"/>
+            <!-- 左右內瓣 -->
+            <path d="M 0 34 C -44 16 -64 -24 -48 -62 C -14 -44 -2 -8 0 34 Z" fill="rgba(212,178,122,0.08)"/>
+            <path d="M 0 34 C 44 16 64 -24 48 -62 C 14 -44 2 -8 0 34 Z" fill="rgba(212,178,122,0.08)"/>
+            <!-- 左右外瓣 -->
+            <path d="M -6 36 C -62 34 -96 4 -92 -28 C -56 -24 -24 2 -6 36 Z"/>
+            <path d="M 6 36 C 62 34 96 4 92 -28 C 56 -24 24 2 6 36 Z"/>
+            <!-- 底座禪線 -->
+            <path d="M -56 48 Q 0 60 56 48" stroke-width="3.5" opacity="0.8"/>
+          </g>
+
+          <!-- ZEN 字樣 -->
+          <text x="256" y="346" text-anchor="middle"
+                font-family="Georgia, 'Times New Roman', serif"
+                font-size="48" font-weight="600" letter-spacing="14"
+                fill="url(#goldMain)">ZEN</text>
+        </svg>
+      `.trim();
+
+      const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+
+      function setHeadLink(rel, href, type, sizes) {
+        let link = document.querySelector(`link[rel="${rel}"]`);
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = rel;
+          document.head.appendChild(link);
+        }
+        if (type) link.type = type;
+        if (sizes) link.sizes = sizes;
+        link.href = href;
+      }
+
+      // 先提供 SVG 預備圖示，待 Canvas 轉出 512x512 PNG 後替換
+      setHeadLink('icon', svgUrl, 'image/svg+xml');
+
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, size, size);
+          const pngUrl = canvas.toDataURL('image/png');
+          setHeadLink('icon', pngUrl, 'image/png', '512x512');
+          setHeadLink('shortcut icon', pngUrl, 'image/png');
+          setHeadLink('apple-touch-icon', pngUrl, 'image/png', '512x512');
+        } catch {}
+      };
+      img.src = svgUrl;
+    })();
+  </script>
   <style>
     :root {
       --bg-deep: #120f0d;
@@ -88,10 +191,10 @@
       display: flex;
       flex-direction: column;
       padding:
-        max(12px, env(safe-area-inset-top))
-        16px
-        max(18px, env(safe-area-inset-bottom));
-      gap: 12px;
+        max(8px, env(safe-area-inset-top))
+        14px
+        max(10px, env(safe-area-inset-bottom));
+      gap: 8px;
       position: relative;
     }
 
@@ -161,13 +264,14 @@
 
     /* 頂部進度區 */
     .progress-card {
+      flex-shrink: 0;
       background: var(--bg-card-soft);
       border: 1px solid var(--border-soft);
       border-radius: var(--radius-md);
-      padding: 12px 14px;
+      padding: 9px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
       backdrop-filter: blur(8px);
     }
 
@@ -265,8 +369,8 @@
 
     /* 中央超大計數盤 */
     .counter-stage {
-      flex: 1;
-      min-height: 210px;
+      flex: 1 1 auto;
+      min-height: 148px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -278,7 +382,7 @@
       border: 1px solid var(--border-soft);
       cursor: pointer;
       user-select: none;
-      padding: 20px 16px 16px;
+      padding: 12px 14px 10px;
       transition: border-color 0.3s ease, background 0.3s ease;
       overflow: hidden;
     }
@@ -352,15 +456,15 @@
       position: relative;
       z-index: 2;
       font-family: var(--font-serif);
-      font-size: clamp(5.2rem, 23vw, 7.6rem);
+      font-size: clamp(4.0rem, 16vw, 6.0rem);
       font-weight: 600;
-      line-height: 1.04;
+      line-height: 1.02;
       color: var(--text-main);
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       text-shadow: 0 4px 28px rgba(0, 0, 0, 0.45);
       transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
-      margin: 4px 0 8px;
+      margin: 2px 0 4px;
     }
 
     .count-display.bump {
@@ -371,9 +475,9 @@
     .tap-hint {
       position: relative;
       z-index: 2;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       color: var(--text-muted);
-      margin-bottom: 12px;
+      margin-bottom: 8px;
       letter-spacing: 0.05em;
     }
 
@@ -384,11 +488,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       width: min(240px, 82%);
-      margin: -2px 0 12px;
-      padding: 7px 14px;
-      border-radius: 14px;
+      margin: 0 0 6px;
+      padding: 5px 12px;
+      border-radius: 12px;
       background: rgba(18, 15, 13, 0.62);
       border: 1px solid rgba(212, 178, 122, 0.22);
     }
@@ -435,13 +539,13 @@
     }
 
     .mini-btn {
-      height: 34px;
-      padding: 0 15px;
+      height: 30px;
+      padding: 0 13px;
       border-radius: var(--radius-pill);
       border: 1px solid var(--border-soft);
       background: rgba(24, 19, 16, 0.78);
       color: var(--text-sub);
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       cursor: pointer;
       transition: all 0.2s ease;
       user-select: none;
@@ -471,11 +575,11 @@
       background: transparent;
       border: none;
       color: var(--text-main);
-      padding: 11px 14px;
+      padding: 8px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       cursor: pointer;
       font-family: var(--font-serif);
       letter-spacing: 0.06em;
@@ -534,13 +638,14 @@
 
     /* 即時收音監測條 */
     .monitor-card {
+      flex-shrink: 0;
       background: var(--bg-card-soft);
       border: 1px solid var(--border-soft);
       border-radius: var(--radius-md);
-      padding: 10px 14px;
+      padding: 8px 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .monitor-top {
@@ -733,7 +838,7 @@
       color: var(--text-sub);
       font-size: 0.78rem;
       font-weight: 500;
-      padding: 10px 2px;
+      padding: 8px 2px;
       border-radius: var(--radius-pill);
       cursor: pointer;
       transition: all 0.22s ease;
@@ -748,24 +853,26 @@
     }
 
     .mode-hint {
+      flex-shrink: 0;
       text-align: center;
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       color: var(--text-muted);
-      margin-top: -6px;
+      margin-top: -4px;
     }
 
     /* 底部主控大圓鈕 */
     .control-dock {
+      flex-shrink: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 4px 0 2px;
+      padding: 2px 0 0;
     }
 
     .main-orb {
-      width: 96px;
-      height: 96px;
+      width: 78px;
+      height: 78px;
       border-radius: 50%;
       border: 2px solid rgba(212, 178, 122, 0.45);
       background: radial-gradient(circle at 35% 30%, #3a2f24 0%, #241c16 68%, #1a1410 100%);
@@ -774,13 +881,22 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 2px;
       cursor: pointer;
       box-shadow:
-        0 10px 28px rgba(0, 0, 0, 0.52),
+        0 8px 22px rgba(0, 0, 0, 0.52),
         inset 0 1px 1px rgba(255, 240, 210, 0.16);
       transition: transform 0.16s ease, box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
       user-select: none;
+    }
+
+    @media (max-height: 700px) {
+      .app-shell { gap: 6px; }
+      .counter-stage { min-height: 126px; padding: 8px 12px; }
+      .count-display { font-size: 3.6rem; }
+      .main-orb { width: 68px; height: 68px; }
+      .orb-icon { font-size: 1.25rem; }
+      .orb-label { font-size: 0.72rem; }
     }
 
     .main-orb:active {
