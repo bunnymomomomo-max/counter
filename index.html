@@ -11,6 +11,23 @@
   <meta name="application-name" content="ZEN COUNTER" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; media-src 'none'; font-src 'none'; frame-src 'none';" />
   <title>ZEN COUNTER｜往生咒自動計數器</title>
+  <!-- 往生咒全文浮動彈窗（不撐高主畫面） -->
+  <div id="sutraBackdrop" class="dedication-backdrop" aria-hidden="true">
+    <div class="dedication-modal" role="dialog" aria-modal="true" aria-labelledby="sutraModalTitle">
+      <div id="sutraModalTitle" class="dedication-title">📜 往生咒全文</div>
+      <div class="sutra-text" style="border-top:none;padding:6px 4px 4px;font-size:1.06rem;line-height:2.05;">
+        <span class="sutra-ending">南無阿彌</span>多婆夜。哆他伽多夜。<br />
+        哆地夜他。阿彌利都婆毗。<br />
+        阿彌利哆。悉耽婆毗。<br />
+        阿彌唎哆。毗迦蘭帝。<br />
+        阿彌唎哆。毗迦蘭多。<br />
+        伽彌膩。伽伽那。<br />
+        枳多迦利。娑婆訶。
+      </div>
+      <button id="btnCloseSutra" class="big-action-btn" type="button" style="padding:11px;">關閉經文</button>
+    </div>
+  </div>
+
   <!-- 往生咒二十萬遍圓滿迴向文彈窗 -->
   <div id="dedicationBackdrop" class="dedication-backdrop" aria-hidden="true">
     <div class="dedication-modal" role="dialog" aria-modal="true" aria-labelledby="dedicationTitle">
@@ -174,12 +191,12 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      min-height: 100%;
+      height: 100dvh;
       background-color: var(--bg-deep);
       color: var(--text-main);
       font-family: var(--font-sans);
-      overflow-x: hidden;
-      overscroll-behavior-y: contain;
+      overflow: hidden;
+      overscroll-behavior: none;
       touch-action: manipulation;
     }
 
@@ -190,7 +207,8 @@
         linear-gradient(180deg, #161210 0%, #110e0c 100%);
       display: flex;
       justify-content: center;
-      min-height: 100dvh;
+      height: 100dvh;
+      overflow: hidden;
     }
 
     /* 畫面邊框微光呼吸閃爍層 */
@@ -218,24 +236,27 @@
     .app-shell {
       width: 100%;
       max-width: 480px;
-      min-height: 100dvh;
+      height: 100dvh;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       padding:
         max(8px, env(safe-area-inset-top))
-        14px
-        max(10px, env(safe-area-inset-bottom));
-      gap: 8px;
+        12px
+        max(8px, env(safe-area-inset-bottom));
+      gap: 6px;
       position: relative;
     }
 
     /* 頂部列 */
     .top-bar {
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 2px 2px 0;
+      gap: 6px;
+      padding: 0 2px;
     }
 
     .brand {
@@ -247,9 +268,9 @@
 
     .brand-title {
       font-family: var(--font-serif);
-      font-size: 1.15rem;
+      font-size: 1.02rem;
       font-weight: 600;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       color: var(--gold-bright);
       white-space: nowrap;
     }
@@ -257,24 +278,25 @@
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .icon-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      height: 36px;
-      padding: 0 11px;
+      gap: 3px;
+      height: 32px;
+      padding: 0 9px;
       border-radius: var(--radius-pill);
       border: 1px solid var(--border-soft);
       background: rgba(35, 29, 24, 0.85);
       color: var(--text-sub);
-      font-size: 0.82rem;
+      font-size: 0.76rem;
       cursor: pointer;
       transition: all 0.2s ease;
       user-select: none;
+      white-space: nowrap;
     }
 
     .icon-pill.active {
@@ -288,35 +310,54 @@
     }
 
     .icon-pill.icon-only {
-      width: 36px;
+      width: 32px;
       padding: 0;
-      font-size: 1rem;
+      font-size: 0.92rem;
     }
 
-    /* 頂部進度區 */
+    /* 頂部三欄緊湊狀態列（高度 <= 48px） */
     .progress-card {
       flex-shrink: 0;
+      height: 46px;
       background: var(--bg-card-soft);
       border: 1px solid var(--border-soft);
-      border-radius: var(--radius-md);
-      padding: 9px 12px;
-      display: flex;
-      flex-direction: column;
+      border-radius: 13px;
+      padding: 4px 8px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr;
+      align-items: center;
       gap: 6px;
       backdrop-filter: blur(8px);
     }
 
-    .stats-row {
+    .stat-col {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      justify-content: center;
+      min-width: 0;
+      border-right: 1px solid rgba(212, 178, 122, 0.1);
+      padding-right: 4px;
     }
 
-    .stat-item {
+    .stat-col-head {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.66rem;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .stat-val {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
     }
 
     .stat-reset-btn {
@@ -324,8 +365,10 @@
       background: rgba(18, 15, 13, 0.55);
       color: var(--text-muted);
       border-radius: var(--radius-pill);
-      padding: 2px 7px;
-      font-size: 0.68rem;
+      padding: 0 5px;
+      height: 16px;
+      font-size: 0.6rem;
+      line-height: 14px;
       cursor: pointer;
       transition: all 0.2s ease;
       user-select: none;
@@ -341,48 +384,39 @@
       color: #f0b2a8;
     }
 
-    .stat-label {
-      font-size: 0.78rem;
-      color: var(--text-sub);
-    }
-
-    .stat-val {
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--text-main);
-      font-variant-numeric: tabular-nums;
-    }
-
     .goal-trigger {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      justify-content: center;
+      gap: 3px;
       cursor: pointer;
       user-select: none;
-      padding: 2px 0;
+      padding: 0 2px;
+      min-width: 0;
     }
 
     .goal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.8rem;
+      gap: 4px;
+      font-size: 0.68rem;
       color: var(--text-sub);
+      white-space: nowrap;
     }
 
     .goal-badge {
       color: var(--gold);
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .progress-track {
       width: 100%;
-      height: 6px;
+      height: 4px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.08);
       overflow: hidden;
     }
 
@@ -398,17 +432,17 @@
       background: linear-gradient(90deg, #86b398, #e6cb95);
     }
 
-    /* 二十萬遍倒數滿願計量看板 */
+    /* 二十萬遍倒數滿願極簡單行緊湊看板 */
     .vow-card {
       flex-shrink: 0;
       background:
         linear-gradient(135deg, rgba(212, 178, 122, 0.11) 0%, rgba(35, 28, 22, 0.88) 55%, rgba(25, 20, 16, 0.92) 100%);
       border: 1px solid rgba(212, 178, 122, 0.28);
-      border-radius: var(--radius-md);
-      padding: 10px 12px;
+      border-radius: 13px;
+      padding: 7px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       box-shadow: inset 0 1px 0 rgba(236, 208, 158, 0.12);
     }
 
@@ -417,30 +451,46 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      flex-wrap: wrap;
     }
 
     .vow-remaining {
       font-family: var(--font-serif);
-      font-size: 0.9rem;
+      font-size: 0.82rem;
       color: var(--text-main);
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .vow-remaining strong {
-      font-size: 1.08rem;
+      font-size: 0.96rem;
       color: var(--gold-bright);
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 14px rgba(212, 178, 122, 0.28);
+      text-shadow: 0 0 12px rgba(212, 178, 122, 0.28);
+    }
+
+    .vow-right-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .vow-pct-text {
+      font-size: 0.72rem;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
     }
 
     .milestone-badge {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      font-size: 0.7rem;
+      gap: 2px;
+      font-size: 0.66rem;
       font-weight: 600;
-      padding: 2px 8px;
+      padding: 1px 6px;
       border-radius: var(--radius-pill);
       background: rgba(212, 178, 122, 0.18);
       border: 1px solid rgba(212, 178, 122, 0.36);
@@ -449,21 +499,11 @@
       cursor: pointer;
     }
 
-    .vow-progress-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      color: var(--text-sub);
-      font-variant-numeric: tabular-nums;
-    }
-
     .vow-bar-track {
       width: 100%;
-      height: 7px;
+      height: 4px;
       border-radius: 999px;
       background: rgba(12, 10, 8, 0.78);
-      border: 1px solid rgba(212, 178, 122, 0.16);
       overflow: hidden;
     }
 
@@ -480,15 +520,15 @@
     }
 
     .vow-merit-card {
-      background: rgba(15, 12, 10, 0.56);
-      border: 1px solid rgba(212, 178, 122, 0.12);
-      border-radius: 10px;
-      padding: 6px 9px;
+      background: rgba(15, 12, 10, 0.68);
+      border: 1px solid rgba(212, 178, 122, 0.18);
+      border-radius: 12px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      font-size: 0.72rem;
-      line-height: 1.45;
+      gap: 4px;
+      font-size: 0.8rem;
+      line-height: 1.5;
       color: var(--text-sub);
       font-variant-numeric: tabular-nums;
     }
@@ -664,10 +704,10 @@
       cursor: pointer;
     }
 
-    /* 中央超大計數盤 */
+    /* 中央超大計數盤（彈性填滿剩餘高度，絕不撐破 100dvh） */
     .counter-stage {
-      flex: 1 1 auto;
-      min-height: 148px;
+      flex: 1 1 0;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -679,7 +719,7 @@
       border: 1px solid var(--border-soft);
       cursor: pointer;
       user-select: none;
-      padding: 12px 14px 10px;
+      padding: 8px 12px;
       transition: border-color 0.3s ease, background 0.3s ease;
       overflow: hidden;
     }
@@ -753,7 +793,7 @@
       position: relative;
       z-index: 2;
       font-family: var(--font-serif);
-      font-size: clamp(4.0rem, 16vw, 6.0rem);
+      font-size: clamp(3.5rem, 11vh, 5.5rem);
       font-weight: 600;
       line-height: 1.02;
       color: var(--text-main);
@@ -761,7 +801,7 @@
       letter-spacing: -0.02em;
       text-shadow: 0 4px 28px rgba(0, 0, 0, 0.45);
       transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
-      margin: 2px 0 4px;
+      margin: 2px 0;
     }
 
     .count-display.bump {
@@ -772,9 +812,9 @@
     .tap-hint {
       position: relative;
       z-index: 2;
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       color: var(--text-muted);
-      margin-bottom: 8px;
+      margin-top: 2px;
       letter-spacing: 0.05em;
     }
 
@@ -785,11 +825,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      width: min(240px, 82%);
-      margin: 0 0 6px;
-      padding: 5px 12px;
-      border-radius: 12px;
+      gap: 3px;
+      width: min(210px, 78%);
+      margin: 2px 0;
+      padding: 4px 10px;
+      border-radius: 10px;
       background: rgba(18, 15, 13, 0.62);
       border: 1px solid rgba(212, 178, 122, 0.22);
     }
@@ -933,24 +973,24 @@
       box-shadow: 0 0 14px rgba(212, 178, 122, 0.35);
     }
 
-    /* 即時收音監測條 */
+    /* 緊湊收音監測與模式切換組合區 */
     .monitor-card {
       flex-shrink: 0;
       background: var(--bg-card-soft);
       border: 1px solid var(--border-soft);
-      border-radius: var(--radius-md);
-      padding: 8px 12px;
+      border-radius: 13px;
+      padding: 6px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .monitor-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 0.78rem;
+      gap: 6px;
+      font-size: 0.7rem;
     }
 
     .monitor-status {
@@ -985,10 +1025,10 @@
     .meter-track {
       position: relative;
       width: 100%;
-      height: 10px;
+      height: 12px;
       border-radius: 999px;
       background: rgba(12, 10, 8, 0.82);
-      border: 1px solid rgba(212, 178, 122, 0.14);
+      border: 1px solid rgba(212, 178, 122, 0.16);
       overflow: visible;
     }
 
@@ -1133,9 +1173,9 @@
       border: none;
       background: transparent;
       color: var(--text-sub);
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 500;
-      padding: 8px 2px;
+      padding: 7px 2px;
       border-radius: var(--radius-pill);
       cursor: pointer;
       transition: all 0.22s ease;
@@ -1149,54 +1189,68 @@
       box-shadow: inset 0 0 0 1px rgba(212, 178, 122, 0.34);
     }
 
-    .mode-hint {
-      flex-shrink: 0;
-      text-align: center;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-top: -4px;
-    }
-
-    /* 底部主控大圓鈕 */
+    /* 底部固定主控列（左側 -1｜中央 52px 開始計數｜右側歸零） */
     .control-dock {
       flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 74px 1fr 74px;
       align-items: center;
-      justify-content: center;
+      gap: 10px;
       padding: 2px 0 0;
     }
 
+    .dock-side-btn {
+      height: 46px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-soft);
+      background: rgba(28, 22, 18, 0.88);
+      color: var(--text-sub);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .dock-side-btn:active {
+      transform: scale(0.95);
+    }
+
+    .dock-side-btn.confirm-reset {
+      border-color: rgba(196, 108, 94, 0.7);
+      background: rgba(196, 108, 94, 0.2);
+      color: #f0b2a8;
+      font-size: 0.74rem;
+    }
+
     .main-orb {
-      width: 78px;
-      height: 78px;
-      border-radius: 50%;
-      border: 2px solid rgba(212, 178, 122, 0.45);
-      background: radial-gradient(circle at 35% 30%, #3a2f24 0%, #241c16 68%, #1a1410 100%);
+      height: 52px;
+      width: 100%;
+      border-radius: var(--radius-pill);
+      border: 2px solid rgba(212, 178, 122, 0.5);
+      background: radial-gradient(circle at 35% 30%, #3d3125 0%, #241c16 70%, #1a1410 100%);
       color: var(--gold-bright);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 8px;
       cursor: pointer;
       box-shadow:
-        0 8px 22px rgba(0, 0, 0, 0.52),
+        0 6px 20px rgba(0, 0, 0, 0.48),
         inset 0 1px 1px rgba(255, 240, 210, 0.16);
       transition: transform 0.16s ease, box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
       user-select: none;
     }
 
-    @media (max-height: 780px) {
-      .app-shell { gap: 6px; }
-      .progress-card { padding: 7px 11px; gap: 4px; }
-      .vow-card { padding: 7px 10px; gap: 4px; }
-      .vow-merit-card { padding: 5px 8px; font-size: 0.69rem; }
-      .counter-stage { min-height: 118px; padding: 8px 12px; }
-      .count-display { font-size: clamp(3.2rem, 14vw, 4.6rem); }
-      .main-orb { width: 68px; height: 68px; }
-      .orb-icon { font-size: 1.25rem; }
-      .orb-label { font-size: 0.72rem; }
+    .orb-icon {
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    .orb-label {
+      font-size: 0.94rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
     }
 
     .main-orb:active {
@@ -1596,30 +1650,33 @@
         <span class="brand-title">往生咒計數</span>
       </div>
       <div class="top-actions">
+        <button id="btnOpenSutra" class="icon-pill" type="button" aria-label="檢視往生咒經文">📜 經文</button>
         <button id="btnVibrate" class="icon-pill icon-only active" type="button" title="震動回饋" aria-label="震動回饋">📳</button>
         <button id="btnSound" class="icon-pill icon-only" type="button" title="木魚音效" aria-label="木魚音效">🔇</button>
-        <button id="btnSettings" class="icon-pill" type="button" aria-label="校準與設定">⚙️ 校準與設定</button>
+        <button id="btnSettings" class="icon-pill" type="button" aria-label="校準與設定">⚙️ 設定</button>
       </div>
     </header>
 
-    <!-- 頂部進度區 -->
+    <!-- 頂部三欄緊湊狀態列（今日｜累計｜目標） -->
     <section class="progress-card" aria-label="念誦進度">
-      <div class="stats-row">
-        <div class="stat-item">
-          <span class="stat-label">今日遍數</span>
-          <span id="todayCount" class="stat-val">0</span>
+      <div class="stat-col">
+        <div class="stat-col-head">
+          <span class="stat-label">今日</span>
           <button id="btnQuickResetToday" class="stat-reset-btn" type="button" aria-label="歸零今日遍數">歸零</button>
         </div>
-        <div class="stat-item">
-          <span class="stat-label">累計總遍數</span>
-          <span id="totalCount" class="stat-val">0</span>
+        <span id="todayCount" class="stat-val">0</span>
+      </div>
+      <div class="stat-col">
+        <div class="stat-col-head">
+          <span class="stat-label">累計</span>
           <button id="btnQuickResetTotal" class="stat-reset-btn" type="button" aria-label="歸零累計總遍數">歸零</button>
         </div>
+        <span id="totalCount" class="stat-val">0</span>
       </div>
       <div id="goalTrigger" class="goal-trigger" role="button" tabindex="0" aria-label="切換目標遍數">
         <div class="goal-header">
-          <span id="goalText" class="goal-badge">目標：21 遍（點擊切換）</span>
-          <span id="goalPercent">0 / 21</span>
+          <span id="goalText" class="goal-badge">目標 21遍</span>
+          <span id="goalPercent">0/21</span>
         </div>
         <div class="progress-track">
           <div id="goalFill" class="progress-fill"></div>
@@ -1627,22 +1684,17 @@
       </div>
     </section>
 
-    <!-- 二十萬遍倒數滿願計量看板 -->
+    <!-- 二十萬遍倒數滿願單行緊湊看板 -->
     <section class="vow-card" aria-label="二十萬遍滿願倒數進度">
       <div class="vow-top">
-        <div id="vowRemainingText" class="vow-remaining">距離 200,000 遍目標還剩：<strong>200,000</strong> 遍</div>
-        <button id="vowMilestoneBadge" class="milestone-badge" type="button" title="點擊查看滿願迴向文">🌱 初發心</button>
+        <div id="vowRemainingText" class="vow-remaining">距離 20 萬遍還差：<strong>200,000</strong></div>
+        <div class="vow-right-meta">
+          <span id="vowPctText" class="vow-pct-text">0.000%</span>
+          <button id="vowMilestoneBadge" class="milestone-badge" type="button" title="點擊查看滿願迴向文">🌱 初發心</button>
+        </div>
       </div>
       <div class="vow-bar-track" aria-hidden="true">
         <div id="vowBarFill" class="vow-bar-fill"></div>
-      </div>
-      <div class="vow-progress-meta">
-        <span id="vowFractionText">0 / 200,000 (0.000%)</span>
-        <span id="vowTargetLabel">0 ── 200,000</span>
-      </div>
-      <div class="vow-merit-card">
-        <div id="vowSpeedEstimate">功德滿願進度：開始念誦後將依近 7 日均速估算天數</div>
-        <div id="vowYearPlan">圓滿建議：1年 <strong>548</strong> 遍/日 ｜ 3年 <strong>183</strong> 遍/日 ｜ 5年 <strong>110</strong> 遍/日</div>
       </div>
     </section>
 
@@ -1661,36 +1713,10 @@
         </div>
       </div>
       <div class="tap-hint">輕觸此處可手動 +1</div>
-      <div class="counter-sub-actions">
-        <button id="btnMinus" class="mini-btn" type="button">−1</button>
-        <button id="btnReset" class="mini-btn" type="button">歸零</button>
-      </div>
     </section>
 
-    <!-- 經文折疊區 -->
-    <section id="sutraCard" class="sutra-card">
-      <button id="sutraToggle" class="sutra-toggle" type="button" aria-expanded="false">
-        <span>往生咒全文</span>
-        <span class="sutra-toggle-right">
-          <span id="sutraToggleHint">展開</span>
-          <span class="sutra-arrow">▾</span>
-        </span>
-      </button>
-      <div class="sutra-body">
-        <div class="sutra-text">
-          <span class="sutra-ending">南無阿彌</span>多婆夜。哆他伽多夜。<br />
-          哆地夜他。阿彌利都婆毗。<br />
-          阿彌利哆。悉耽婆毗。<br />
-          阿彌唎哆。毗迦蘭帝。<br />
-          阿彌唎哆。毗迦蘭多。<br />
-          伽彌膩。伽伽那。<br />
-          枳多迦利。娑婆訶。
-        </div>
-      </div>
-    </section>
-
-    <!-- 即時麥克風音量跳動條與語音預覽 -->
-    <section class="monitor-card" aria-label="即時收音監測">
+    <!-- 即時麥克風音量跳動條與模式切換 -->
+    <section class="monitor-card" aria-label="即時收音監測與模式切換">
       <div class="monitor-top">
         <span id="micStatusText" class="monitor-status">音訊引擎已暫停</span>
         <span id="micLevelText" class="monitor-level">音量 0%｜門檻 15%</span>
@@ -1710,23 +1736,22 @@
         <button id="btnQuickAddHeard" class="speech-quick-add" type="button" disabled>＋加入</button>
         <button id="btnQuickLearnVp" class="speech-quick-add" type="button">🎙️ 學習聲紋</button>
       </div>
+      <nav class="mode-capsule" aria-label="自動計數模式">
+        <button class="mode-btn active" data-mode="breath" type="button">換氣停頓</button>
+        <button class="mode-btn" data-mode="syllable" type="button">音節字數</button>
+        <button class="mode-btn" data-mode="rapid" type="button">極速連念</button>
+        <button class="mode-btn" data-mode="speech" type="button">語音關鍵字</button>
+      </nav>
     </section>
 
-    <!-- 模式切換膠囊 -->
-    <nav class="mode-capsule" aria-label="自動計數模式">
-      <button class="mode-btn active" data-mode="breath" type="button">換氣停頓</button>
-      <button class="mode-btn" data-mode="syllable" type="button">音節字數</button>
-      <button class="mode-btn" data-mode="rapid" type="button">極速連念</button>
-      <button class="mode-btn" data-mode="speech" type="button">語音關鍵字</button>
-    </nav>
-    <div id="modeHint" class="mode-hint">適合快速念誦且每遍有短促換氣（支援離線）</div>
-
-    <!-- 底部主控大圓鈕 -->
+    <!-- 底部固定主控列（單手拇指免捲動操作） -->
     <div class="control-dock">
+      <button id="btnMinus" class="dock-side-btn" type="button" aria-label="減一遍">−1</button>
       <button id="mainOrb" class="main-orb" type="button" aria-pressed="false">
         <span id="orbIcon" class="orb-icon">▶</span>
-        <span id="orbLabel" class="orb-label">開始計數</span>
+        <span id="orbLabel" class="orb-label">開始自動計數</span>
       </button>
+      <button id="btnReset" class="dock-side-btn" type="button" aria-label="本次歸零">歸零</button>
     </div>
 
     <footer class="copyright-footer">Copyright © 2026 bunnymomomomo. All Rights Reserved.</footer>
@@ -1825,8 +1850,13 @@
       <!-- 二十萬遍滿願目標彈性管理 -->
       <div id="secVow" class="setting-section">
         <div class="section-head">
-          <span class="section-title">二十萬遍滿願目標設定</span>
+          <span class="section-title">二十萬遍滿願目標與進度估算</span>
           <span id="vowDrawerBadge" class="section-tag">🌱 初發心</span>
+        </div>
+        <div class="vow-merit-card">
+          <div id="vowFractionText">目前進度：0 / 200,000 (0.000%)</div>
+          <div id="vowSpeedEstimate">依近 7 日均速：開始念誦後將自動估算天數</div>
+          <div id="vowYearPlan">圓滿建議：1年 <strong>548</strong> 遍/日 ｜ 3年 <strong>183</strong> 遍/日 ｜ 5年 <strong>110</strong> 遍/日</div>
         </div>
         <p class="section-desc">預設為 200,000 遍，可快速切換常用目標或輸入任意滿願遍數。</p>
         <div class="vow-preset-row">
@@ -1874,6 +1904,23 @@
       </div>
     </div>
   </aside>
+
+  <!-- 往生咒全文浮動彈窗（不撐高主畫面） -->
+  <div id="sutraBackdrop" class="dedication-backdrop" aria-hidden="true">
+    <div class="dedication-modal" role="dialog" aria-modal="true" aria-labelledby="sutraModalTitle">
+      <div id="sutraModalTitle" class="dedication-title">📜 往生咒全文</div>
+      <div class="sutra-text" style="border-top:none;padding:6px 4px 4px;font-size:1.06rem;line-height:2.05;">
+        <span class="sutra-ending">南無阿彌</span>多婆夜。哆他伽多夜。<br />
+        哆地夜他。阿彌利都婆毗。<br />
+        阿彌利哆。悉耽婆毗。<br />
+        阿彌唎哆。毗迦蘭帝。<br />
+        阿彌唎哆。毗迦蘭多。<br />
+        伽彌膩。伽伽那。<br />
+        枳多迦利。娑婆訶。
+      </div>
+      <button id="btnCloseSutra" class="big-action-btn" type="button" style="padding:11px;">關閉經文</button>
+    </div>
+  </div>
 
   <!-- 往生咒二十萬遍圓滿迴向文彈窗 -->
   <div id="dedicationBackdrop" class="dedication-backdrop" aria-hidden="true">
@@ -2064,10 +2111,10 @@
         goalPercent: document.getElementById('goalPercent'),
         goalFill: document.getElementById('goalFill'),
         vowRemainingText: document.getElementById('vowRemainingText'),
+        vowPctText: document.getElementById('vowPctText'),
         vowMilestoneBadge: document.getElementById('vowMilestoneBadge'),
         vowBarFill: document.getElementById('vowBarFill'),
         vowFractionText: document.getElementById('vowFractionText'),
-        vowTargetLabel: document.getElementById('vowTargetLabel'),
         vowSpeedEstimate: document.getElementById('vowSpeedEstimate'),
         vowYearPlan: document.getElementById('vowYearPlan'),
         vowDrawerBadge: document.getElementById('vowDrawerBadge'),
@@ -2099,9 +2146,9 @@
         syllableBarFill: document.getElementById('syllableBarFill'),
         btnMinus: document.getElementById('btnMinus'),
         btnReset: document.getElementById('btnReset'),
-        sutraCard: document.getElementById('sutraCard'),
-        sutraToggle: document.getElementById('sutraToggle'),
-        sutraToggleHint: document.getElementById('sutraToggleHint'),
+        btnOpenSutra: document.getElementById('btnOpenSutra'),
+        sutraBackdrop: document.getElementById('sutraBackdrop'),
+        btnCloseSutra: document.getElementById('btnCloseSutra'),
         micStatusText: document.getElementById('micStatusText'),
         micLevelText: document.getElementById('micLevelText'),
         meterFill: document.getElementById('meterFill'),
@@ -2115,7 +2162,6 @@
         btnQuickAddHeard: document.getElementById('btnQuickAddHeard'),
         btnQuickLearnVp: document.getElementById('btnQuickLearnVp'),
         modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
-        modeHint: document.getElementById('modeHint'),
         mainOrb: document.getElementById('mainOrb'),
         orbIcon: document.getElementById('orbIcon'),
         orbLabel: document.getElementById('orbLabel'),
@@ -2452,20 +2498,18 @@
         // 二十萬遍倒數滿願計量看板
         renderVowBoard();
 
-        // 目標進度條
+        // 目標進度條（三欄緊湊顯示）
         const goal = GOALS[state.goalIndex] ?? 21;
         if (goal === 0) {
-          el.goalText.textContent = '目標：不限（點擊切換）';
-          el.goalPercent.textContent = `已念 ${state.currentCount} 遍`;
+          el.goalText.textContent = '目標 不限';
+          el.goalPercent.textContent = `${state.currentCount}遍`;
           el.goalFill.style.width = state.currentCount > 0 ? '100%' : '0%';
           el.goalFill.classList.remove('done');
         } else {
           const pct = Math.min(100, (state.currentCount / goal) * 100);
           const reached = state.currentCount >= goal;
-          el.goalText.textContent = reached
-            ? `目標：${goal} 遍 ✓ 已圓滿（點擊切換）`
-            : `目標：${goal} 遍（點擊切換）`;
-          el.goalPercent.textContent = `${state.currentCount} / ${goal}`;
+          el.goalText.textContent = reached ? `目標 ${goal}✓` : `目標 ${goal}遍`;
+          el.goalPercent.textContent = `${state.currentCount}/${goal}`;
           el.goalFill.style.width = `${pct}%`;
           el.goalFill.classList.toggle('done', reached);
         }
@@ -2481,10 +2525,6 @@
           btn.classList.toggle('active', btn.dataset.mode === state.mode);
         });
         const hasVp = state.voiceprints.length > 0;
-        el.modeHint.textContent =
-          state.mode === 'speech' && hasVp
-            ? `已啟用專屬「南無阿彌」聲紋比對（${state.voiceprints.length} 組樣本，100% 離線）`
-            : MODE_HINTS[state.mode];
         el.speechLiveLine.classList.toggle('hidden', state.mode !== 'speech');
         el.detectLiveLine.classList.toggle('hidden', state.mode === 'speech' && !calibration.active && !vpRuntime.recording);
         el.syllablePill.classList.toggle('hidden', state.mode !== 'syllable');
@@ -2512,12 +2552,12 @@
           el.meterSilence.style.left = `${silencePct.toFixed(1)}%`;
         }
 
-        // 主控圓鈕
+        // 主控按鈕
         el.mainOrb.classList.toggle('running', isRunning);
         el.mainOrb.setAttribute('aria-pressed', String(isRunning));
         el.counterStage.classList.toggle('listening', isRunning);
         el.orbIcon.textContent = isRunning ? '❚❚' : '▶';
-        el.orbLabel.textContent = isRunning ? '暫停計數' : '開始計數';
+        el.orbLabel.textContent = isRunning ? '暫停計數' : '開始自動計數';
 
         // 設定抽屜狀態
         el.secSyllable.classList.toggle('current-mode', state.mode === 'syllable');
@@ -2630,18 +2670,19 @@
         const doneStr = doneCount.toLocaleString('en-US');
         const remStr = remaining.toLocaleString('en-US');
 
+        const shortTarget = target % 10000 === 0 ? `${target / 10000} 萬遍` : `${targetStr} 遍`;
         if (remaining === 0) {
-          el.vowRemainingText.innerHTML = `🎉 已圓滿達成 <strong>${targetStr}</strong> 遍大願！`;
+          el.vowRemainingText.innerHTML = `🎉 已圓滿 <strong>${targetStr}</strong> 遍！`;
         } else {
-          el.vowRemainingText.innerHTML = `距離 ${targetStr} 遍目標還剩：<strong>${remStr}</strong> 遍`;
+          el.vowRemainingText.innerHTML = `距離 ${shortTarget}還差：<strong>${remStr}</strong>`;
         }
 
+        el.vowPctText.textContent = `${pct.toFixed(3)}%`;
         el.vowMilestoneBadge.textContent = milestone.label;
         el.vowDrawerBadge.textContent = milestone.label;
         el.vowBarFill.style.width = `${pct.toFixed(3)}%`;
         el.vowBarFill.classList.toggle('done', remaining === 0);
-        el.vowFractionText.textContent = `${doneStr} / ${targetStr} (${pct.toFixed(3)}%)`;
-        el.vowTargetLabel.textContent = `0 ── ${targetStr}`;
+        el.vowFractionText.textContent = `目前累計：${doneStr} / ${targetStr} 遍（${pct.toFixed(3)}%）`;
 
         // 過去 7 天平均速度估算與 1/3/5 年建議
         const rate = get7DayAverageRate();
@@ -3934,11 +3975,21 @@
         renderAll();
       });
 
-      // 經文折疊
-      el.sutraToggle.addEventListener('click', () => {
-        const opened = el.sutraCard.classList.toggle('open');
-        el.sutraToggle.setAttribute('aria-expanded', String(opened));
-        el.sutraToggleHint.textContent = opened ? '收合' : '展開';
+      // 經文浮動彈窗（不撐高主畫面）
+      function openSutraModal() {
+        el.sutraBackdrop.classList.add('open');
+        el.sutraBackdrop.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeSutraModal() {
+        el.sutraBackdrop.classList.remove('open');
+        el.sutraBackdrop.setAttribute('aria-hidden', 'true');
+      }
+
+      el.btnOpenSutra.addEventListener('click', openSutraModal);
+      el.btnCloseSutra.addEventListener('click', closeSutraModal);
+      el.sutraBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.sutraBackdrop) closeSutraModal();
       });
 
       // 震動與音效快捷開關
