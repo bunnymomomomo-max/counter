@@ -11,6 +11,37 @@
   <meta name="application-name" content="ZEN COUNTER" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; media-src 'none'; font-src 'none'; frame-src 'none';" />
   <title>ZEN COUNTER｜往生咒自動計數器</title>
+  <!-- 往生咒二十萬遍圓滿迴向文彈窗 -->
+  <div id="dedicationBackdrop" class="dedication-backdrop" aria-hidden="true">
+    <div class="dedication-modal" role="dialog" aria-modal="true" aria-labelledby="dedicationTitle">
+      <div id="dedicationTitle" class="dedication-title">👑 往生咒滿願圓滿迴向文</div>
+      <div id="dedicationBody" class="dedication-body">願以此念誦《拔一切業障根本得生淨土陀羅尼》二十萬遍圓滿功德，
+莊嚴佛淨土，上報四重恩，下濟三途苦。
+若有見聞者，悉發菩提心，盡此一報身，同生極樂國。
+願消三障諸煩惱，願得智慧真明了，
+普願罪障悉消除，世世常行菩薩道。
+弟子＿＿＿ 至誠迴向，阿彌陀佛。</div>
+      <div class="dedication-actions">
+        <button id="btnCopyDedication" class="big-action-btn" type="button" style="padding:12px 10px;font-size:0.88rem;">📋 一鍵複製迴向文</button>
+        <button id="btnCloseDedication" class="pace-btn" type="button">合十關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重置 20 萬遍倒數安全確認彈窗 -->
+  <div id="resetVowBackdrop" class="dedication-backdrop" aria-hidden="true">
+    <div class="dedication-modal" role="dialog" aria-modal="true" aria-labelledby="resetVowTitle">
+      <div id="resetVowTitle" class="dedication-title">⚠️ 確認重置 20 萬遍倒數進度</div>
+      <div id="resetVowWarnText" class="reset-modal-warn">
+        確定要將目前的累計進度（已念 <strong>0</strong> 遍）全部清零，重新從 200,000 遍開始倒數嗎？此動作無法復原。
+      </div>
+      <div class="reset-modal-actions">
+        <button id="btnCancelResetVow" class="btn-keep-safe" type="button">取消（保留進度）</button>
+        <button id="btnConfirmResetVow" class="btn-confirm-danger" type="button">確認重置為 200,000</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     /* 100% 本機離線：透過 SVG 繪製於 512x512 Canvas 並輸出 PNG Favicon 與 Apple Touch Icon */
     (() => {
@@ -365,6 +396,272 @@
 
     .progress-fill.done {
       background: linear-gradient(90deg, #86b398, #e6cb95);
+    }
+
+    /* 二十萬遍倒數滿願計量看板 */
+    .vow-card {
+      flex-shrink: 0;
+      background:
+        linear-gradient(135deg, rgba(212, 178, 122, 0.11) 0%, rgba(35, 28, 22, 0.88) 55%, rgba(25, 20, 16, 0.92) 100%);
+      border: 1px solid rgba(212, 178, 122, 0.28);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: inset 0 1px 0 rgba(236, 208, 158, 0.12);
+    }
+
+    .vow-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .vow-remaining {
+      font-family: var(--font-serif);
+      font-size: 0.9rem;
+      color: var(--text-main);
+      letter-spacing: 0.03em;
+    }
+
+    .vow-remaining strong {
+      font-size: 1.08rem;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 14px rgba(212, 178, 122, 0.28);
+    }
+
+    .milestone-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(212, 178, 122, 0.18);
+      border: 1px solid rgba(212, 178, 122, 0.36);
+      color: var(--gold-bright);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .vow-progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vow-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(12, 10, 8, 0.78);
+      border: 1px solid rgba(212, 178, 122, 0.16);
+      overflow: hidden;
+    }
+
+    .vow-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #9c7c49, #d4b27a, #f3dbb0);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .vow-bar-fill.done {
+      background: linear-gradient(90deg, #7db392, #f3dbb0);
+    }
+
+    .vow-merit-card {
+      background: rgba(15, 12, 10, 0.56);
+      border: 1px solid rgba(212, 178, 122, 0.12);
+      border-radius: 10px;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vow-merit-card strong {
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    .vow-preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .vow-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .vow-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(15, 12, 10, 0.78);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .vow-input:focus {
+      border-color: var(--gold);
+    }
+
+    .vow-apply-btn {
+      flex-shrink: 0;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(212, 178, 122, 0.18);
+      color: var(--gold-bright);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 滿願迴向文彈窗 */
+    .dedication-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 5, 4, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 150;
+    }
+
+    .dedication-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .dedication-modal {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(180deg, #241d16 0%, #17120e 100%);
+      border: 1px solid rgba(236, 208, 158, 0.45);
+      border-radius: 22px;
+      padding: 20px 18px 18px;
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.7), 0 0 40px rgba(212, 178, 122, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .dedication-title {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      color: var(--gold-bright);
+      letter-spacing: 0.1em;
+    }
+
+    .dedication-body {
+      background: rgba(14, 11, 9, 0.72);
+      border: 1px solid rgba(212, 178, 122, 0.2);
+      border-radius: 14px;
+      padding: 14px;
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.9;
+      color: var(--text-main);
+      text-align: left;
+      white-space: pre-line;
+      letter-spacing: 0.04em;
+    }
+
+    .dedication-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* 重置 20 萬遍安全確認彈窗 */
+    .vow-reset-trigger {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(196, 108, 94, 0.45);
+      background: rgba(196, 108, 94, 0.12);
+      color: #f0b2a8;
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .vow-reset-trigger:active {
+      transform: scale(0.98);
+    }
+
+    .reset-modal-warn {
+      background: rgba(196, 108, 94, 0.1);
+      border: 1px solid rgba(196, 108, 94, 0.28);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 0.92rem;
+      line-height: 1.75;
+      color: var(--text-main);
+      text-align: left;
+    }
+
+    .reset-modal-warn strong {
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reset-modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-keep-safe {
+      flex: 1.35;
+      padding: 13px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(180deg, rgba(212, 178, 122, 0.28), rgba(212, 178, 122, 0.16));
+      color: var(--gold-bright);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-confirm-danger {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(196, 108, 94, 0.45);
+      background: transparent;
+      color: #e28679;
+      font-size: 0.76rem;
+      cursor: pointer;
     }
 
     /* 中央超大計數盤 */
@@ -890,10 +1187,13 @@
       user-select: none;
     }
 
-    @media (max-height: 700px) {
+    @media (max-height: 780px) {
       .app-shell { gap: 6px; }
-      .counter-stage { min-height: 126px; padding: 8px 12px; }
-      .count-display { font-size: 3.6rem; }
+      .progress-card { padding: 7px 11px; gap: 4px; }
+      .vow-card { padding: 7px 10px; gap: 4px; }
+      .vow-merit-card { padding: 5px 8px; font-size: 0.69rem; }
+      .counter-stage { min-height: 118px; padding: 8px 12px; }
+      .count-display { font-size: clamp(3.2rem, 14vw, 4.6rem); }
       .main-orb { width: 68px; height: 68px; }
       .orb-icon { font-size: 1.25rem; }
       .orb-label { font-size: 0.72rem; }
@@ -1327,6 +1627,25 @@
       </div>
     </section>
 
+    <!-- 二十萬遍倒數滿願計量看板 -->
+    <section class="vow-card" aria-label="二十萬遍滿願倒數進度">
+      <div class="vow-top">
+        <div id="vowRemainingText" class="vow-remaining">距離 200,000 遍目標還剩：<strong>200,000</strong> 遍</div>
+        <button id="vowMilestoneBadge" class="milestone-badge" type="button" title="點擊查看滿願迴向文">🌱 初發心</button>
+      </div>
+      <div class="vow-bar-track" aria-hidden="true">
+        <div id="vowBarFill" class="vow-bar-fill"></div>
+      </div>
+      <div class="vow-progress-meta">
+        <span id="vowFractionText">0 / 200,000 (0.000%)</span>
+        <span id="vowTargetLabel">0 ── 200,000</span>
+      </div>
+      <div class="vow-merit-card">
+        <div id="vowSpeedEstimate">功德滿願進度：開始念誦後將依近 7 日均速估算天數</div>
+        <div id="vowYearPlan">圓滿建議：1年 <strong>548</strong> 遍/日 ｜ 3年 <strong>183</strong> 遍/日 ｜ 5年 <strong>110</strong> 遍/日</div>
+      </div>
+    </section>
+
     <!-- 中央超大計數盤 -->
     <section id="counterStage" class="counter-stage" aria-label="計數盤，點擊空白處可手動加一">
       <div id="zenAura" class="zen-aura"></div>
@@ -1503,12 +1822,44 @@
         </div>
       </div>
 
-      <!-- 紀錄管理 -->
+      <!-- 二十萬遍滿願目標彈性管理 -->
+      <div id="secVow" class="setting-section">
+        <div class="section-head">
+          <span class="section-title">二十萬遍滿願目標設定</span>
+          <span id="vowDrawerBadge" class="section-tag">🌱 初發心</span>
+        </div>
+        <p class="section-desc">預設為 200,000 遍，可快速切換常用目標或輸入任意滿願遍數。</p>
+        <div class="vow-preset-row">
+          <button class="choice-btn vow-preset-btn" data-vow="100000" type="button">10 萬遍</button>
+          <button class="choice-btn vow-preset-btn active" data-vow="200000" type="button">20 萬遍</button>
+          <button class="choice-btn vow-preset-btn" data-vow="300000" type="button">30 萬遍</button>
+        </div>
+        <div class="vow-input-row">
+          <input id="inputVowTarget" class="vow-input" type="number" min="100" step="1000" placeholder="自訂滿願目標遍數" />
+          <button id="btnApplyVowTarget" class="vow-apply-btn" type="button">套用目標</button>
+        </div>
+
+        <p class="section-desc" style="margin-top:4px;">已念遍數初始設定（若先前已念誦過，例如 5,000 遍，輸入後將直接併入滿願累計）：</p>
+        <div class="vow-input-row">
+          <input id="inputVowBase" class="vow-input" type="number" min="0" step="100" placeholder="輸入先前已念遍數（例：5000）" />
+          <button id="btnApplyVowBase" class="vow-apply-btn" type="button">套用初始</button>
+        </div>
+        <button id="btnOpenDedication" class="pace-btn" type="button" style="width:100%;">📜 檢視／複製往生咒圓滿迴向文</button>
+        <button id="btnOpenResetVowModal" class="vow-reset-trigger" type="button">重置 20 萬遍倒數進度</button>
+      </div>
+
+      <!-- 紀錄管理與資料備份 -->
       <div class="setting-section">
         <div class="section-head">
-          <span class="section-title">念誦紀錄管理</span>
+          <span class="section-title">念誦紀錄與安全備份</span>
         </div>
-        <p class="section-desc">主畫面的「歸零」僅清除本次計數；如需重設今日或累計總遍數，請在此點兩下確認。</p>
+        <p class="section-desc">建議定期匯出 JSON 備份檔，防止手機換機或清除瀏覽器快取導致 20 萬遍紀錄遺失（全程 100% 本機處理）。</p>
+        <div class="pace-btns">
+          <button id="btnExportJson" class="big-action-btn" type="button" style="padding:11px 10px;font-size:0.86rem;">📤 匯出／備份資料</button>
+          <button id="btnImportJson" class="big-action-btn" type="button" style="padding:11px 10px;font-size:0.86rem;">📥 匯入備份資料</button>
+        </div>
+        <input id="fileImportJson" type="file" accept=".json,application/json" style="display:none;" />
+        <p class="section-desc" style="margin-top:2px;">主畫面的「歸零」僅清除本次計數；如需重設今日或累計總遍數，請在此點兩下確認。</p>
         <div class="pace-btns">
           <button id="btnResetToday" class="pace-btn" type="button">歸零今日遍數</button>
           <button id="btnResetTotal" class="pace-btn" type="button">歸零累計總遍數</button>
@@ -1523,6 +1874,37 @@
       </div>
     </div>
   </aside>
+
+  <!-- 往生咒二十萬遍圓滿迴向文彈窗 -->
+  <div id="dedicationBackdrop" class="dedication-backdrop" aria-hidden="true">
+    <div class="dedication-modal" role="dialog" aria-modal="true" aria-labelledby="dedicationTitle">
+      <div id="dedicationTitle" class="dedication-title">👑 往生咒滿願圓滿迴向文</div>
+      <div id="dedicationBody" class="dedication-body">願以此念誦《拔一切業障根本得生淨土陀羅尼》二十萬遍圓滿功德，
+莊嚴佛淨土，上報四重恩，下濟三途苦。
+若有見聞者，悉發菩提心，盡此一報身，同生極樂國。
+願消三障諸煩惱，願得智慧真明了，
+普願罪障悉消除，世世常行菩薩道。
+弟子＿＿＿ 至誠迴向，阿彌陀佛。</div>
+      <div class="dedication-actions">
+        <button id="btnCopyDedication" class="big-action-btn" type="button" style="padding:12px 10px;font-size:0.88rem;">📋 一鍵複製迴向文</button>
+        <button id="btnCloseDedication" class="pace-btn" type="button">合十關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重置 20 萬遍倒數安全確認彈窗 -->
+  <div id="resetVowBackdrop" class="dedication-backdrop" aria-hidden="true">
+    <div class="dedication-modal" role="dialog" aria-modal="true" aria-labelledby="resetVowTitle">
+      <div id="resetVowTitle" class="dedication-title">⚠️ 確認重置 20 萬遍倒數進度</div>
+      <div id="resetVowWarnText" class="reset-modal-warn">
+        確定要將目前的累計進度（已念 <strong>0</strong> 遍）全部清零，重新從 200,000 遍開始倒數嗎？此動作無法復原。
+      </div>
+      <div class="reset-modal-actions">
+        <button id="btnCancelResetVow" class="btn-keep-safe" type="button">取消（保留進度）</button>
+        <button id="btnConfirmResetVow" class="btn-confirm-danger" type="button">確認重置為 200,000</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     (() => {
@@ -1558,6 +1940,10 @@
           todayCount: 0,
           todayDate: getTodayKey(),
           totalCount: 0,
+          vowTarget: 200000,
+          vowBaseCount: 0,
+          vowCompletedCelebrated: false,
+          dailyHistory: {},
           goalIndex: 0,
           mode: 'breath',
           vibrateOn: true,
@@ -1631,9 +2017,20 @@
           } else if (merged.rapidSilenceThreshold >= merged.rapidThreshold * 0.85) {
             merged.rapidSilenceThreshold = Number((merged.rapidThreshold * 0.6).toFixed(4));
           }
+          if (typeof merged.vowTarget !== 'number' || merged.vowTarget < 100) {
+            merged.vowTarget = 200000;
+          }
+          if (typeof merged.vowBaseCount !== 'number' || merged.vowBaseCount < 0) {
+            merged.vowBaseCount = 0;
+          }
+          if (!merged.dailyHistory || typeof merged.dailyHistory !== 'object') {
+            merged.dailyHistory = {};
+          }
           if (merged.todayDate !== getTodayKey()) {
             merged.todayDate = getTodayKey();
             merged.todayCount = 0;
+          } else if (merged.todayCount > 0 && !merged.dailyHistory[merged.todayDate]) {
+            merged.dailyHistory[merged.todayDate] = merged.todayCount;
           }
           return merged;
         } catch {
@@ -1666,6 +2063,32 @@
         goalText: document.getElementById('goalText'),
         goalPercent: document.getElementById('goalPercent'),
         goalFill: document.getElementById('goalFill'),
+        vowRemainingText: document.getElementById('vowRemainingText'),
+        vowMilestoneBadge: document.getElementById('vowMilestoneBadge'),
+        vowBarFill: document.getElementById('vowBarFill'),
+        vowFractionText: document.getElementById('vowFractionText'),
+        vowTargetLabel: document.getElementById('vowTargetLabel'),
+        vowSpeedEstimate: document.getElementById('vowSpeedEstimate'),
+        vowYearPlan: document.getElementById('vowYearPlan'),
+        vowDrawerBadge: document.getElementById('vowDrawerBadge'),
+        vowPresetBtns: Array.from(document.querySelectorAll('.vow-preset-btn')),
+        inputVowTarget: document.getElementById('inputVowTarget'),
+        btnApplyVowTarget: document.getElementById('btnApplyVowTarget'),
+        inputVowBase: document.getElementById('inputVowBase'),
+        btnApplyVowBase: document.getElementById('btnApplyVowBase'),
+        btnOpenDedication: document.getElementById('btnOpenDedication'),
+        btnOpenResetVowModal: document.getElementById('btnOpenResetVowModal'),
+        resetVowBackdrop: document.getElementById('resetVowBackdrop'),
+        resetVowWarnText: document.getElementById('resetVowWarnText'),
+        btnCancelResetVow: document.getElementById('btnCancelResetVow'),
+        btnConfirmResetVow: document.getElementById('btnConfirmResetVow'),
+        btnExportJson: document.getElementById('btnExportJson'),
+        btnImportJson: document.getElementById('btnImportJson'),
+        fileImportJson: document.getElementById('fileImportJson'),
+        dedicationBackdrop: document.getElementById('dedicationBackdrop'),
+        dedicationBody: document.getElementById('dedicationBody'),
+        btnCopyDedication: document.getElementById('btnCopyDedication'),
+        btnCloseDedication: document.getElementById('btnCloseDedication'),
         counterStage: document.getElementById('counterStage'),
         zenAura: document.getElementById('zenAura'),
         statusDot: document.getElementById('statusDot'),
@@ -1882,35 +2305,45 @@
         el.micLevelText.textContent = `音量 ${Math.round(levelPct)}%｜門檻 ${Math.round(thresholdPct)}%`;
       }
 
+      function playCrispWoodblock2(audioCtx) {
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+
+        // 1. 主木腔共振（清脆高頻快速下墜）
+        const oscMain = audioCtx.createOscillator();
+        const gainMain = audioCtx.createGain();
+        oscMain.type = 'sine';
+        oscMain.frequency.setValueAtTime(1080, now);
+        oscMain.frequency.exponentialRampToValueAtTime(720, now + 0.055);
+
+        gainMain.gain.setValueAtTime(0.001, now);
+        gainMain.gain.linearRampToValueAtTime(0.28, now + 0.002); // 2ms 極速起音
+        gainMain.gain.exponentialRampToValueAtTime(0.001, now + 0.065); // 65ms 俐落收尾
+
+        // 2. 硬木敲擊高頻泛音（「嗒」的木質感）
+        const oscClick = audioCtx.createOscillator();
+        const gainClick = audioCtx.createGain();
+        oscClick.type = 'triangle';
+        oscClick.frequency.setValueAtTime(2150, now);
+        oscClick.frequency.exponentialRampToValueAtTime(1400, now + 0.02);
+
+        gainClick.gain.setValueAtTime(0.001, now);
+        gainClick.gain.linearRampToValueAtTime(0.12, now + 0.001);
+        gainClick.gain.exponentialRampToValueAtTime(0.001, now + 0.022); // 22ms 瞬間消失
+
+        oscMain.connect(gainMain).connect(audioCtx.destination);
+        oscClick.connect(gainClick).connect(audioCtx.destination);
+
+        oscMain.start(now);
+        oscClick.start(now);
+        oscMain.stop(now + 0.07);
+        oscClick.stop(now + 0.03);
+      }
+
       function playWoodenFish() {
-        const ctx = sharedAudioCtx;
-        if (!ctx || ctx.state !== 'running') return;
-        const now = ctx.currentTime;
-
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc1.type = 'sine';
-        osc1.frequency.setValueAtTime(590, now);
-        osc1.frequency.exponentialRampToValueAtTime(430, now + 0.08);
-
-        osc2.type = 'triangle';
-        osc2.frequency.setValueAtTime(980, now);
-        osc2.frequency.exponentialRampToValueAtTime(720, now + 0.06);
-
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.16, now + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
-
-        osc1.connect(gain);
-        osc2.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc1.start(now);
-        osc2.start(now);
-        osc1.stop(now + 0.18);
-        osc2.stop(now + 0.18);
+        playCrispWoodblock2(sharedAudioCtx);
       }
 
       function playSingingBowl() {
@@ -2015,6 +2448,9 @@
         el.currentCount.textContent = state.currentCount;
         el.todayCount.textContent = state.todayCount;
         el.totalCount.textContent = state.totalCount;
+
+        // 二十萬遍倒數滿願計量看板
+        renderVowBoard();
 
         // 目標進度條
         const goal = GOALS[state.goalIndex] ?? 21;
@@ -2149,6 +2585,112 @@
         });
       }
 
+      function getVowCount() {
+        return Math.max(0, (state.vowBaseCount || 0) + (state.totalCount || 0));
+      }
+
+      function getMilestoneInfo(count, target) {
+        if (count >= target) return { label: '👑 滿願圓滿', done: true };
+        if (count >= 100000) return { label: '☸️ 十萬遍', done: false };
+        if (count >= 50000) return { label: '🌟 五萬遍', done: false };
+        if (count >= 10000) return { label: '✨ 一萬遍', done: false };
+        if (count >= 1000) return { label: '🪷 一千遍', done: false };
+        return { label: '🌱 初發心', done: false };
+      }
+
+      function get7DayAverageRate() {
+        const hist = state.dailyHistory || {};
+        const today = new Date();
+        let sum = 0;
+        let recordedDays = 0;
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const val = Number(hist[key] || 0);
+          if (val > 0) {
+            sum += val;
+            recordedDays += 1;
+          }
+        }
+        if (sum <= 0) return { avg: 0, sum: 0, days: 0 };
+        // 若紀錄天數不足 7 天，以已累積之實際天數計算均速，滿 7 天則取近 7 日平均
+        const divisor = Math.min(7, Math.max(1, recordedDays));
+        return { avg: sum / divisor, sum, days: divisor };
+      }
+
+      function renderVowBoard() {
+        const target = Math.max(100, Math.round(state.vowTarget || 200000));
+        const doneCount = getVowCount();
+        const remaining = Math.max(0, target - doneCount);
+        const pct = Math.min(100, (doneCount / target) * 100);
+        const milestone = getMilestoneInfo(doneCount, target);
+
+        const targetStr = target.toLocaleString('en-US');
+        const doneStr = doneCount.toLocaleString('en-US');
+        const remStr = remaining.toLocaleString('en-US');
+
+        if (remaining === 0) {
+          el.vowRemainingText.innerHTML = `🎉 已圓滿達成 <strong>${targetStr}</strong> 遍大願！`;
+        } else {
+          el.vowRemainingText.innerHTML = `距離 ${targetStr} 遍目標還剩：<strong>${remStr}</strong> 遍`;
+        }
+
+        el.vowMilestoneBadge.textContent = milestone.label;
+        el.vowDrawerBadge.textContent = milestone.label;
+        el.vowBarFill.style.width = `${pct.toFixed(3)}%`;
+        el.vowBarFill.classList.toggle('done', remaining === 0);
+        el.vowFractionText.textContent = `${doneStr} / ${targetStr} (${pct.toFixed(3)}%)`;
+        el.vowTargetLabel.textContent = `0 ── ${targetStr}`;
+
+        // 過去 7 天平均速度估算與 1/3/5 年建議
+        const rate = get7DayAverageRate();
+        if (remaining === 0) {
+          el.vowSpeedEstimate.innerHTML = '功德滿願進度：<strong>已圓滿達成，點擊右上徽章可複製迴向文</strong>';
+          el.vowYearPlan.innerHTML = '隨喜讚歎，可繼續精進念誦或於設定中開啟新目標';
+        } else {
+          if (rate.avg > 0) {
+            const estDays = Math.ceil(remaining / rate.avg);
+            el.vowSpeedEstimate.innerHTML = `依當前速度（均約 <strong>${Math.round(rate.avg).toLocaleString('en-US')}</strong> 遍／日），預計還需約 <strong>${estDays.toLocaleString('en-US')}</strong> 天完成`;
+          } else {
+            el.vowSpeedEstimate.textContent = '功德滿願進度：開始念誦後將依近 7 日均速估算天數';
+          }
+          const y1 = Math.ceil(remaining / 365).toLocaleString('en-US');
+          const y3 = Math.ceil(remaining / (365 * 3)).toLocaleString('en-US');
+          const y5 = Math.ceil(remaining / (365 * 5)).toLocaleString('en-US');
+          el.vowYearPlan.innerHTML = `圓滿建議：1年 <strong>${y1}</strong> 遍/日 ｜ 3年 <strong>${y3}</strong> 遍/日 ｜ 5年 <strong>${y5}</strong> 遍/日`;
+        }
+
+        // 同步設定抽屜中的預設按鈕與輸入框
+        el.vowPresetBtns.forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.vow) === target);
+        });
+        if (document.activeElement !== el.inputVowTarget) {
+          el.inputVowTarget.value = target;
+        }
+        if (document.activeElement !== el.inputVowBase) {
+          el.inputVowBase.value = state.vowBaseCount || 0;
+        }
+      }
+
+      function openDedicationModal() {
+        const targetStr = Math.round(state.vowTarget || 200000).toLocaleString('en-US');
+        el.dedicationBody.textContent =
+          `願以此念誦《拔一切業障根本得生淨土陀羅尼》${targetStr} 遍圓滿功德，\n` +
+          `莊嚴佛淨土，上報四重恩，下濟三途苦。\n` +
+          `若有見聞者，悉發菩提心，盡此一報身，同生極樂國。\n` +
+          `願消三障諸煩惱，願得智慧真明了，\n` +
+          `普願罪障悉消除，世世常行菩薩道。\n` +
+          `弟子＿＿＿ 至誠迴向，阿彌陀佛。`;
+        el.dedicationBackdrop.classList.add('open');
+        el.dedicationBackdrop.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeDedicationModal() {
+        el.dedicationBackdrop.classList.remove('open');
+        el.dedicationBackdrop.setAttribute('aria-hidden', 'true');
+      }
+
       function incrementCount(source = 'auto') {
         const todayKey = getTodayKey();
         if (state.todayDate !== todayKey) {
@@ -2156,9 +2698,17 @@
           state.todayCount = 0;
         }
 
+        const prevVowCount = getVowCount();
         state.currentCount += 1;
         state.todayCount += 1;
         state.totalCount += 1;
+        state.dailyHistory[todayKey] = (state.dailyHistory[todayKey] || 0) + 1;
+        const newVowCount = getVowCount();
+        const vowTarget = Math.max(100, Math.round(state.vowTarget || 200000));
+        const justCompletedVow = prevVowCount < vowTarget && newVowCount >= vowTarget && !state.vowCompletedCelebrated;
+        if (justCompletedVow) {
+          state.vowCompletedCelebrated = true;
+        }
         saveState();
 
         // 數字微彈動畫
@@ -2170,7 +2720,12 @@
         const goal = GOALS[state.goalIndex] ?? 21;
         const justReachedGoal = goal > 0 && state.currentCount === goal;
 
-        if (justReachedGoal) {
+        if (justCompletedVow) {
+          triggerVisualGlow(true);
+          if (navigator.vibrate) navigator.vibrate([150, 80, 150, 80, 320]);
+          playSingingBowl();
+          openDedicationModal();
+        } else if (justReachedGoal) {
           triggerVisualGlow(true);
           if (navigator.vibrate) navigator.vibrate([120, 80, 220]);
           playSingingBowl();
@@ -2190,9 +2745,13 @@
 
       function decrementCount() {
         if (state.currentCount <= 0) return;
+        const todayKey = getTodayKey();
         state.currentCount -= 1;
         if (state.todayCount > 0) state.todayCount -= 1;
         if (state.totalCount > 0) state.totalCount -= 1;
+        if (state.dailyHistory[todayKey] > 0) {
+          state.dailyHistory[todayKey] -= 1;
+        }
         saveState();
         renderAll();
       }
@@ -3588,6 +4147,170 @@
       bindConfirmReset(el.btnQuickResetTotal, '歸零', '再按確認', doResetTotal);
       bindConfirmReset(el.btnResetToday, '歸零今日遍數', '再按一次確認', doResetToday);
       bindConfirmReset(el.btnResetTotal, '歸零累計總遍數', '再按一次確認', doResetTotal);
+
+      // 二十萬遍滿願目標設定與初始遍數
+      function applyVowTarget(val) {
+        const num = Math.round(Number(val));
+        if (!Number.isFinite(num) || num < 100) {
+          showToast('請輸入至少 100 遍的滿願目標', 2600);
+          return;
+        }
+        state.vowTarget = num;
+        if (getVowCount() < num) {
+          state.vowCompletedCelebrated = false;
+        }
+        saveState();
+        renderAll();
+        showToast(`已將滿願目標設為 ${num.toLocaleString('en-US')} 遍`, 2400);
+      }
+
+      el.vowPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => applyVowTarget(btn.dataset.vow));
+      });
+      el.btnApplyVowTarget.addEventListener('click', () => applyVowTarget(el.inputVowTarget.value));
+
+      el.btnApplyVowBase.addEventListener('click', () => {
+        const num = Math.round(Number(el.inputVowBase.value));
+        if (!Number.isFinite(num) || num < 0) {
+          showToast('請輸入大於或等於 0 的初始遍數', 2600);
+          return;
+        }
+        const prevCount = getVowCount();
+        state.vowBaseCount = num;
+        const nextCount = getVowCount();
+        const target = Math.max(100, Math.round(state.vowTarget || 200000));
+        if (nextCount < target) {
+          state.vowCompletedCelebrated = false;
+        }
+        saveState();
+        renderAll();
+        showToast(`已套用初始遍數 ${num.toLocaleString('en-US')} 遍（總累計 ${nextCount.toLocaleString('en-US')} 遍）`, 2800);
+        if (prevCount < target && nextCount >= target && !state.vowCompletedCelebrated) {
+          state.vowCompletedCelebrated = true;
+          saveState();
+          ensureAudioContext().then(() => playSingingBowl());
+          triggerVisualGlow(true);
+          openDedicationModal();
+        }
+      });
+
+      // 滿願迴向文彈窗與一鍵複製
+      el.vowMilestoneBadge.addEventListener('click', openDedicationModal);
+      el.btnOpenDedication.addEventListener('click', () => {
+        closeDrawer();
+        openDedicationModal();
+      });
+      el.btnCloseDedication.addEventListener('click', closeDedicationModal);
+      el.dedicationBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.dedicationBackdrop) closeDedicationModal();
+      });
+
+      el.btnCopyDedication.addEventListener('click', async () => {
+        const text = el.dedicationBody.textContent || '';
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          showToast('✓ 已複製往生咒圓滿迴向文', 2400);
+        } catch {
+          showToast('複製失敗，請長按迴向文手動選取複製', 3000);
+        }
+      });
+
+      // 重置 20 萬遍倒數安全確認彈窗（保留所有麥克風與語速校準設定）
+      function openResetVowModal() {
+        const doneStr = getVowCount().toLocaleString('en-US');
+        el.resetVowWarnText.innerHTML =
+          `確定要將目前的累計進度（已念 <strong>${doneStr}</strong> 遍）全部清零，重新從 200,000 遍開始倒數嗎？此動作無法復原。`;
+        el.resetVowBackdrop.classList.add('open');
+        el.resetVowBackdrop.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeResetVowModal() {
+        el.resetVowBackdrop.classList.remove('open');
+        el.resetVowBackdrop.setAttribute('aria-hidden', 'true');
+      }
+
+      el.btnOpenResetVowModal.addEventListener('click', openResetVowModal);
+      el.btnCancelResetVow.addEventListener('click', closeResetVowModal);
+      el.resetVowBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.resetVowBackdrop) closeResetVowModal();
+      });
+
+      el.btnConfirmResetVow.addEventListener('click', () => {
+        state.totalCount = 0;
+        state.vowBaseCount = 0;
+        state.vowTarget = 200000;
+        state.vowCompletedCelebrated = false;
+        saveState();
+        renderAll();
+        closeResetVowModal();
+        showToast('已重置 20 萬遍倒數進度（已保留您的麥克風與節奏校準設定）', 3200);
+      });
+
+      // 資料安全備份：匯出 JSON 與匯入還原（100% 本機處理）
+      el.btnExportJson.addEventListener('click', () => {
+        try {
+          const payload = {
+            app: 'ZEN COUNTER',
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            data: state
+          };
+          const jsonStr = JSON.stringify(payload, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `zen-counter-backup-${getTodayKey()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast('✓ 已匯出本機備份檔（JSON）', 2600);
+        } catch {
+          showToast('匯出失敗，請確認瀏覽器允許下載檔案', 3000);
+        }
+      });
+
+      el.btnImportJson.addEventListener('click', () => {
+        el.fileImportJson.value = '';
+        el.fileImportJson.click();
+      });
+
+      el.fileImportJson.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            const incoming = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+            if (!incoming || typeof incoming !== 'object' || typeof incoming.totalCount !== 'number') {
+              throw new Error('invalid');
+            }
+            Object.assign(state, incoming);
+            if (!state.dailyHistory || typeof state.dailyHistory !== 'object') {
+              state.dailyHistory = {};
+            }
+            saveState();
+            renderAll();
+            showToast(`✓ 備份還原成功（總滿願累計 ${getVowCount().toLocaleString('en-US')} 遍）`, 3200);
+          } catch {
+            showToast('匯入失敗：檔案格式不正確，請選擇本程式匯出的 JSON 備份檔', 3600);
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
 
       // 初始渲染
       renderAll();
